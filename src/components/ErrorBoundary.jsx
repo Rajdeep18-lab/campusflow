@@ -1,9 +1,9 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
+import { BrandMark } from './Brand';
 
 /**
- * ErrorBoundary — catches any JS runtime error and shows a recovery screen
- * instead of a blank white/dark screen.
+ * ErrorBoundary — catches runtime errors and renders a calm Ledger & Margin recovery screen.
  */
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -23,58 +23,75 @@ export class ErrorBoundary extends React.Component {
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <div style={{
-        minHeight: '100vh',
-        background: '#020617',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-        textAlign: 'center',
-        fontFamily: 'Inter, system-ui, sans-serif',
-      }}>
-        {/* Logo */}
-        <div style={{
-          width: 64, height: 64, borderRadius: 20,
-          background: 'linear-gradient(135deg, #059669, #0F766E)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          marginBottom: 20,
-          boxShadow: '0 8px 32px rgba(5,150,105,0.35)',
-        }}>
-          <span style={{ fontSize: 28 }}>📚</span>
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: 'var(--bg, #14130F)',
+          color: 'var(--ink, #F1EBDD)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+          textAlign: 'center',
+          fontFamily: 'var(--font-ui, system-ui, sans-serif)',
+        }}
+      >
+        <div style={{ marginBottom: 18 }}>
+          <BrandMark size={44} theme="dark" tile />
         </div>
 
-        <h2 style={{
-          fontSize: '1.25rem', fontWeight: 800,
-          color: '#F1F5F9', marginBottom: 8, letterSpacing: '-0.03em',
-        }}>
-          Something went wrong
+        <h2
+          style={{
+            fontFamily: 'var(--font-display, Georgia, serif)',
+            fontSize: 22,
+            fontWeight: 600,
+            color: 'var(--ink, #F1EBDD)',
+            margin: '0 0 8px',
+            letterSpacing: '-0.02em',
+          }}
+        >
+          Something interrupted the ledger
         </h2>
-        <p style={{
-          fontSize: '0.875rem', color: '#64748B',
-          lineHeight: 1.6, marginBottom: 24, maxWidth: 300,
-        }}>
-          CampusFlow ran into an issue. Your data is safe — tap below to reload.
+        <p
+          style={{
+            fontSize: 14,
+            color: 'var(--muted, #A59E8E)',
+            lineHeight: 1.55,
+            margin: '0 0 22px',
+            maxWidth: 340,
+          }}
+        >
+          Your saved entries remain safe on this device. Reload to resume.
         </p>
 
         <button
+          type="button"
           onClick={() => window.location.reload()}
           style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            padding: '12px 24px', borderRadius: 12,
-            background: 'linear-gradient(135deg, #059669, #0F766E)',
-            color: '#fff', border: 'none', cursor: 'pointer',
-            fontSize: '0.9375rem', fontWeight: 700,
-            boxShadow: '0 4px 16px rgba(5,150,105,0.4)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            minHeight: 42,
+            padding: '0 18px',
+            borderRadius: 12,
+            backgroundColor: 'var(--accent, #E8A24A)',
+            color: 'var(--on-accent, #14130F)',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 600,
           }}
         >
-          <RefreshCw size={16} /> Reload App
+          <RefreshCw size={15} />
+          <span>Reload CampusFlow</span>
         </button>
 
-        <p style={{ fontSize: '0.6875rem', color: '#334155', marginTop: 16 }}>
-          Error: {this.state.error?.message || 'Unknown error'}
-        </p>
+        {this.state.error?.message && (
+          <p style={{ fontSize: 12, color: 'var(--muted, #A59E8E)', marginTop: 16 }}>
+            {this.state.error.message}
+          </p>
+        )}
       </div>
     );
   }

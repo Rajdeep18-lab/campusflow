@@ -5,461 +5,442 @@ import {
   Pencil,
   Trash2,
   X,
+  List,
+  Columns3,
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
+import { EmptyState } from '../components/EmptyState';
 
 export const TodoView = () => {
   const {
     todos,
+    addTodo,
     openAddTaskModal,
     openEditTaskModal,
     toggleTodoCompleted,
     deleteTodo,
+    formatDate,
+    theme,
   } = useApp();
 
   const now = new Date();
   const todayStr = getLocalDateStr(now);
+  const weekEndDate = new Date(now);
+  weekEndDate.setDate(weekEndDate.getDate() + 7);
+  const weekEndStr = getLocalDateStr(weekEndDate);
 
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = getLocalDateStr(tomorrow);
-
-  // Filters
-  const [activeSegment, setActiveSegment] = useState('all'); // 'all' | 'pending' | 'today' | 'overdue' | 'done'
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'board'
   const [searchTerm, setSearchTerm] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('all'); // 'all' | 'High' | 'Medium' | 'Low'
+  const [priorityFilter, setPriorityFilter] = useState('all');
 
-  // Counts
-  const totalCount = todos.length;
-  const pendingList = todos.filter(t => !t.completed);
-  const doneList = todos.filter(t => t.completed);
-  const todayList = todos.filter(t => t.dueDate === todayStr);
-  const overdueList = todos.filter(t => !t.completed && t.dueDate && t.dueDate < todayStr);
+  // Inline quick-add state
+  const [inlineTitle, setInlineTitle] = useState('');
+  const [inlinePriority, setInlinePriority] = useState('Medium');
+  const [inlineDate, setInlineDate] = useState(todayStr);
 
-  const pendingCount = pendingList.length;
-  const doneCount = doneList.length;
-  const todayCount = todayList.length;
-  const overdueCount = overdueList.length;
+  const handleInlineAdd = (e) => {
+    e.preventDefault();
+    if (!inlineTitle.trim()) return;
+    const ok = addTodo({
+      title: inlineTitle.trim(),
+      priority: inlinePriority,
+      dueDate: inlineDate || todayStr,
+    });
+    if (ok) {
+      setInlineTitle('');
+    }
+  };
 
-  const highCount = pendingList.filter(t => t.priority === 'High').length;
-  const mediumCount = pendingList.filter(t => t.priority === 'Medium').length;
-  const lowCount = pendingList.filter(t => t.priority === 'Low').length;
-
-  // Filtered tasks
   const filtered = useMemo(() => {
-    return todos.filter(t => {
-      // Segment filter
-      if (activeSegment === 'pending' && t.completed) return false;
-      if (activeSegment === 'done' && !t.completed) return false;
-      if (activeSegment === 'today' && t.dueDate !== todayStr) return false;
-      if (activeSegment === 'overdue' && (t.completed || !t.dueDate || t.dueDate >= todayStr)) return false;
-
-      // Search term
-      if (searchTerm) {
-        const q = searchTerm.toLowerCase();
-        const matchesTitle = (t.title || '').toLowerCase().includes(q);
-        const matchesTag = (t.tag || '').toLowerCase().includes(q);
-        if (!matchesTitle && !matchesTag) return false;
+    const q = searchTerm.trim().toLowerCase();
+    return todos.filter((t) => {
+      if (q) {
+        const matchTitle = (t.title || '').toLowerCase().includes(q);
+        const matchTag = (t.tag || '').toLowerCase().includes(q);
+        if (!matchTitle && !matchTag) return false;
       }
-
-      // Priority filter
       if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
-
       return true;
     });
-  }, [todos, activeSegment, searchTerm, priorityFilter, todayStr]);
+  }, [todos, searchTerm, priorityFilter]);
 
-  // Group into Today, Tomorrow, Later, Completed
-  const groupedTasks = useMemo(() => {
-    const groups = {
+  const groups = useMemo(() => {
+    const bucket = {
+      overdue: [],
       today: [],
-      tomorrow: [],
+      week: [],
       later: [],
       completed: [],
     };
-
-    filtered.forEach(t => {
+    filtered.forEach((t) => {
       if (t.completed) {
-        groups.completed.push(t);
-      } else if (t.dueDate === todayStr || (t.dueDate && t.dueDate < todayStr)) {
-        groups.today.push(t);
-      } else if (t.dueDate === tomorrowStr) {
-        groups.tomorrow.push(t);
+        bucket.completed.push(t);
+      } else if (t.dueDate && t.dueDate < todayStr) {
+        bucket.overdue.push(t);
+      } else if (t.dueDate === todayStr) {
+        bucket.today.push(t);
+      } else if (t.dueDate && t.dueDate <= weekEndStr) {
+        bucket.week.push(t);
       } else {
-        groups.later.push(t);
+        bucket.later.push(t);
       }
     });
+    return bucket;
+  }, [filtered, todayStr, weekEndStr]);
 
-    return groups;
-  }, [filtered, todayStr, tomorrowStr]);
-
-  const formatDateLabel = (dateStr) => {
-    if (!dateStr) return '';
-    if (dateStr === todayStr) return 'Today';
-    if (dateStr === tomorrowStr) return 'Tomorrow';
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  };
-
-  const getPriorityInfo = (p) => {
-    if (p === 'High') return { dot: '#B42318', label: 'High' };
-    if (p === 'Medium') return { dot: '#A06A15', label: 'Medium' };
-    return { dot: '#2E7D4F', label: 'Low' };
-  };
-
+  const pendingCount = todos.filter((t) => !t.completed).length;
+  const doneCount = todos.filter((t) => t.completed).length;
+  const totalCount = todos.length;
   const completionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
-  const renderTaskRow = (todo) => {
-    const pInfo = getPriorityInfo(todo.priority);
-    return (
-      <div
-        key={todo.id}
-        role="button"
-        tabIndex={0}
-        onClick={() => openEditTaskModal(todo)}
-        onKeyDown={(e) => {
-          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            openEditTaskModal(todo);
-          }
-        }}
-        className="clickable-row"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-          padding: '12px 14px',
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        {/* Main row: Checkbox + Title + Edit/Delete Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, width: '100%' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-            <input
-              type="checkbox"
-              checked={todo.completed}
-              onClick={e => e.stopPropagation()}
-              onChange={() => toggleTodoCompleted(todo.id)}
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: 4,
-                cursor: 'pointer',
-                accentColor: 'var(--accent-solid)',
-                flexShrink: 0,
-              }}
-            />
-            <span style={{
-              fontSize: '13px',
-              fontWeight: 400,
-              color: todo.completed ? 'var(--text-muted)' : 'var(--text)',
+  const getPriorityDot = (p) => {
+    if (p === 'High') return 'var(--danger)';
+    if (p === 'Medium') return 'var(--warning)';
+    return 'var(--success)';
+  };
+
+  const renderTaskRow = (todo) => (
+    <div
+      key={todo.id}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        padding: '12px 14px',
+        borderBottom: '1px solid var(--line-subtle)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+        <input
+          type="checkbox"
+          checked={todo.completed}
+          onChange={() => toggleTodoCompleted(todo.id)}
+          aria-label={`Mark "${todo.title}" ${todo.completed ? 'pending' : 'completed'}`}
+          style={{
+            width: 18,
+            height: 18,
+            accentColor: 'var(--accent)',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => openEditTaskModal(todo)}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            textAlign: 'left',
+            background: 'transparent',
+            border: 'none',
+            padding: 0,
+            cursor: 'pointer',
+            color: 'var(--ink)',
+          }}
+        >
+          <span
+            className="task-title-strike"
+            style={{
+              display: 'block',
+              fontSize: 14,
+              fontWeight: 500,
+              color: todo.completed ? 'var(--muted)' : 'var(--ink)',
               textDecoration: todo.completed ? 'line-through' : 'none',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
-            }}>
-              {todo.title}
-            </span>
-          </div>
-
-          {/* Actions */}
-          <div style={{ display: 'inline-flex', gap: 2, flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                openEditTaskModal(todo);
-              }}
-              className="btn-icon"
-              style={{ width: 28, height: 28 }}
-              title="Edit"
-              aria-label={`Edit ${todo.title}`}
-            >
-              <Pencil size={12} strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteTodo(todo.id);
-              }}
-              className="btn-icon"
-              style={{ width: 28, height: 28 }}
-              title="Delete"
-              aria-label={`Delete ${todo.title}`}
-              onMouseEnter={e => e.currentTarget.style.color = 'var(--danger)'}
-              onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
-            >
-              <Trash2 size={12} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-
-        {/* Metadata row: Tag, Date, Priority */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 26, flexWrap: 'wrap' }}>
-          {/* Subject tag pill if present */}
-          {todo.tag && (
-            <span style={{
-              fontSize: '11px',
-              padding: '2px 8px',
-              borderRadius: 4,
-              background: 'var(--surface-2)',
-              border: '1px solid var(--border)',
-              color: 'var(--text-muted)',
-              fontWeight: 500,
-            }}>
-              {todo.tag}
-            </span>
-          )}
-
-          {/* Date */}
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {formatDateLabel(todo.dueDate)}
+            }}
+          >
+            {todo.title}
           </span>
-
-          {/* Priority */}
-          {!todo.completed && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              fontSize: '11px',
-              color: pInfo.dot,
-              fontWeight: 500,
-            }}>
-              <span style={{ width: 5, height: 5, borderRadius: '50%', background: pInfo.dot }} />
-              <span>{pInfo.label}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* ── Page Header ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{
-            fontSize: '22px',
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--text)',
-            lineHeight: 1.25,
-          }}>
-            Tasks
-          </h1>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: 4 }}>
-            {pendingCount} pending, {doneCount} completed
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => openAddTaskModal()}
-          className="btn btn-primary"
-        >
-          <Plus size={14} strokeWidth={2} />
-          <span>Add task</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, fontSize: 12, color: 'var(--muted)', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: getPriorityDot(todo.priority) }} />
+              {todo.priority}
+            </span>
+            <span className="tnum">· {todo.dueDate === todayStr ? 'Today' : formatDate(todo.dueDate)}</span>
+            {todo.tag && (
+              <span
+                style={{
+                  padding: '1px 7px',
+                  borderRadius: 6,
+                  backgroundColor: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                  fontSize: 11,
+                }}
+              >
+                {todo.tag}
+              </span>
+            )}
+          </span>
         </button>
       </div>
 
-      {/* ── Filter Bar ── */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        flexWrap: 'wrap',
-      }}>
-        {/* Segmented control */}
-        <div className="segmented-control" style={{ overflowX: 'auto', maxWidth: '100%' }}>
-          {[
-            { id: 'all',     label: 'All',     count: totalCount },
-            { id: 'pending', label: 'Pending', count: pendingCount },
-            { id: 'today',   label: 'Today',   count: todayCount },
-            { id: 'overdue', label: 'Overdue', count: overdueCount },
-            { id: 'done',    label: 'Done',    count: doneCount },
-          ].map(seg => (
-            <button
-              key={seg.id}
-              type="button"
-              onClick={() => setActiveSegment(seg.id)}
-              className={`segment-btn${activeSegment === seg.id ? ' active' : ''}`}
-            >
-              <span>{seg.label}</span>
-              <span className="segment-count">{seg.count}</span>
-            </button>
-          ))}
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+        <button
+          type="button"
+          onClick={() => openEditTaskModal(todo)}
+          className="btn-icon"
+          aria-label={`Edit ${todo.title}`}
+          title="Edit task"
+        >
+          <Pencil size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={() => deleteTodo(todo.id)}
+          className="btn-icon"
+          aria-label={`Delete ${todo.title}`}
+          title="Delete task"
+        >
+          <Trash2 size={15} />
+        </button>
+      </div>
+    </div>
+  );
+
+  const SECTIONS = [
+    { key: 'overdue', title: 'Overdue', list: groups.overdue, accent: 'var(--danger)' },
+    { key: 'today', title: 'Today', list: groups.today, accent: 'var(--accent)' },
+    { key: 'week', title: 'This week', list: groups.week, accent: 'var(--ink)' },
+    { key: 'later', title: 'Later', list: groups.later, accent: 'var(--muted)' },
+  ];
+
+  return (
+    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <div className="label-caps" style={{ marginBottom: 4 }}>
+            {pendingCount} pending · {doneCount} done ({completionPct}%)
+          </div>
+          <h1
+            className="font-display"
+            style={{
+              margin: 0,
+              fontSize: 'clamp(1.5rem, 2.3vw, 1.875rem)',
+              fontWeight: 600,
+              letterSpacing: '-0.025em',
+              color: 'var(--ink)',
+            }}
+          >
+            Tasks &amp; Deadlines
+          </h1>
         </div>
 
-        {/* Search & Priority filters */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', width: 200 }}>
-            <Search
-              size={14}
-              color="var(--text-muted)"
-              strokeWidth={1.75}
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search tasks"
-              className="form-input"
-              style={{ paddingLeft: 30, paddingRight: searchTerm ? 28 : 12, height: 34, fontSize: '13px' }}
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm('')}
-                className="btn-icon"
-                aria-label="Clear task search"
-                style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 22, height: 22 }}
-              >
-                <X size={13} />
-              </button>
-            )}
+          {/* List / Board Toggle */}
+          <div
+            role="group"
+            aria-label="Task view mode"
+            style={{
+              display: 'inline-flex',
+              padding: 3,
+              borderRadius: 'var(--radius-control)',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--line)',
+              gap: 2,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`chip${viewMode === 'list' ? ' active' : ''}`}
+              style={{ border: 'none', minHeight: 32 }}
+            >
+              <List size={14} />
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('board')}
+              className={`chip${viewMode === 'board' ? ' active' : ''}`}
+              style={{ border: 'none', minHeight: 32 }}
+            >
+              <Columns3 size={14} />
+              <span>Board</span>
+            </button>
           </div>
 
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="form-input"
-            style={{ height: 34, padding: '0 8px', fontSize: '12px', width: 'auto', cursor: 'pointer' }}
-          >
-            <option value="all">Priority: Any</option>
-            <option value="High">Priority: High</option>
-            <option value="Medium">Priority: Medium</option>
-            <option value="Low">Priority: Low</option>
-          </select>
+          <button type="button" onClick={() => openAddTaskModal()} className="btn btn-primary">
+            <Plus size={14} strokeWidth={2.2} />
+            <span>Add task</span>
+          </button>
         </div>
       </div>
 
-      {/* ── Main Layout: Task List (Left) + 300px Panel (Right) ── */}
-      <div className="tasks-layout-grid">
-        {/* Left Column: Grouped Task List */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          {filtered.length === 0 ? (
-            <div className="card" style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-              No tasks found for this view.
-            </div>
-          ) : (
-            <>
-              {/* Today Section */}
-              {groupedTasks.today.length > 0 && (
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6, paddingLeft: 2 }}>
-                    Today <span style={{ color: 'var(--text-disabled)' }}>{groupedTasks.today.length}</span>
-                  </div>
-                  <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                    {groupedTasks.today.map(renderTaskRow)}
-                  </div>
-                </div>
-              )}
+      {/* Inline Quick Add Bar */}
+      <form
+        onSubmit={handleInlineAdd}
+        className="ledger-card"
+        style={{
+          padding: 12,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <input
+          type="text"
+          value={inlineTitle}
+          onChange={(e) => setInlineTitle(e.target.value)}
+          placeholder="Add a task inline (e.g. Submit OS lab record)..."
+          className="ledger-input"
+          aria-label="Quick add task title"
+          style={{ flex: '1 1 220px' }}
+        />
+        <select
+          value={inlinePriority}
+          onChange={(e) => setInlinePriority(e.target.value)}
+          className="ledger-input"
+          aria-label="New task priority"
+          style={{ width: 'auto', minWidth: 110, cursor: 'pointer' }}
+        >
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <input
+          type="date"
+          value={inlineDate}
+          onChange={(e) => setInlineDate(e.target.value)}
+          className="ledger-input"
+          aria-label="New task due date"
+          style={{ width: 'auto' }}
+        />
+        <button type="submit" disabled={!inlineTitle.trim()} className="btn btn-primary">
+          <Plus size={14} />
+          <span>Add</span>
+        </button>
+      </form>
 
-              {/* Tomorrow Section */}
-              {groupedTasks.tomorrow.length > 0 && (
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6, paddingLeft: 2 }}>
-                    Tomorrow <span style={{ color: 'var(--text-disabled)' }}>{groupedTasks.tomorrow.length}</span>
-                  </div>
-                  <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                    {groupedTasks.tomorrow.map(renderTaskRow)}
-                  </div>
-                </div>
-              )}
-
-              {/* Later Section */}
-              {groupedTasks.later.length > 0 && (
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6, paddingLeft: 2 }}>
-                    Later <span style={{ color: 'var(--text-disabled)' }}>{groupedTasks.later.length}</span>
-                  </div>
-                  <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                    {groupedTasks.later.map(renderTaskRow)}
-                  </div>
-                </div>
-              )}
-
-              {/* Completed Section */}
-              {groupedTasks.completed.length > 0 && (
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6, paddingLeft: 2 }}>
-                    Completed <span style={{ color: 'var(--text-disabled)' }}>{groupedTasks.completed.length}</span>
-                  </div>
-                  <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                    {groupedTasks.completed.map(renderTaskRow)}
-                  </div>
-                </div>
-              )}
-            </>
+      {/* Filter Bar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
+          <Search
+            size={15}
+            color="var(--muted)"
+            style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+          />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search tasks or subject tags..."
+            className="ledger-input"
+            style={{ paddingLeft: 36, paddingRight: searchTerm ? 36 : 12 }}
+            aria-label="Search tasks"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="btn-icon"
+              aria-label="Clear task search"
+              style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 30, height: 30, minWidth: 30, minHeight: 30 }}
+            >
+              <X size={14} />
+            </button>
           )}
         </div>
 
-        {/* Right Column: 300px Panel (Page 3 in PDF) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          {/* Card: Completion */}
-          <div className="card">
-            <div className="card-title" style={{ marginBottom: 12 }}>
-              Completion
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <span style={{ fontSize: '24px', fontWeight: 600, color: 'var(--text)', fontFeatureSettings: '"tnum" 1' }}>
-                {doneCount} of {totalCount}
-              </span>
-              <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                done
-              </span>
-            </div>
+        <select
+          value={priorityFilter}
+          onChange={(e) => setPriorityFilter(e.target.value)}
+          className="ledger-input"
+          aria-label="Filter tasks by priority"
+          style={{ width: 'auto', minWidth: 150, cursor: 'pointer' }}
+        >
+          <option value="all">Priority: All</option>
+          <option value="High">Priority: High</option>
+          <option value="Medium">Priority: Medium</option>
+          <option value="Low">Priority: Low</option>
+        </select>
+      </div>
 
-            {/* 4px green progress bar */}
-            <div style={{
-              width: '100%',
-              height: 4,
-              borderRadius: 2,
-              background: 'var(--surface-2)',
-              marginTop: 12,
-              overflow: 'hidden',
-            }}>
-              <div style={{
-                height: '100%',
-                borderRadius: 2,
-                width: `${completionPct}%`,
-                background: 'var(--accent-solid)',
-                transition: 'width 0.4s ease',
-              }} />
-            </div>
-          </div>
-
-          {/* Card: Pending by priority */}
-          <div className="card">
-            <div className="card-title" style={{ marginBottom: 12 }}>
-              Pending by priority
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[
-                { label: 'High',   count: highCount,   dot: '#B42318' },
-                { label: 'Medium', count: mediumCount, dot: '#A06A15' },
-                { label: 'Low',    count: lowCount,    dot: '#2E7D4F' },
-              ].map(({ label, count, dot }) => (
-                <div key={label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '13px', color: 'var(--text)' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: '50%', background: dot }} />
-                    <span>{label}</span>
-                  </div>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text)', fontFeatureSettings: '"tnum" 1' }}>
-                    {count}
+      {/* Main Content: Empty / List / Board */}
+      {filtered.length === 0 ? (
+        <EmptyState
+          sentence={
+            todos.length === 0
+              ? 'No deadlines on your docket yet — add your next assignment or reminder.'
+              : 'No tasks match your current filter.'
+          }
+          actionLabel={todos.length === 0 ? 'Add task' : 'Clear filters'}
+          onAction={() => {
+            if (todos.length === 0) openAddTaskModal();
+            else {
+              setSearchTerm('');
+              setPriorityFilter('all');
+            }
+          }}
+          theme={theme}
+        />
+      ) : viewMode === 'list' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {SECTIONS.map((sec) =>
+            sec.list.length > 0 ? (
+              <section key={sec.key} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                  <span className="label-caps" style={{ color: sec.accent }}>
+                    {sec.title}
+                  </span>
+                  <span className="tnum" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {sec.list.length}
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="ledger-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  {sec.list.map(renderTaskRow)}
+                </div>
+              </section>
+            ) : null
+          )}
+
+          {groups.completed.length > 0 && (
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                <span className="label-caps">Completed</span>
+                <span className="tnum" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  {groups.completed.length}
+                </span>
+              </div>
+              <div className="ledger-card" style={{ padding: 0, overflow: 'hidden' }}>
+                {groups.completed.map(renderTaskRow)}
+              </div>
+            </section>
+          )}
         </div>
-      </div>
+      ) : (
+        /* Board View */
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, alignItems: 'start' }}>
+          {SECTIONS.map((sec) => (
+            <div key={sec.key} className="ledger-card" style={{ padding: 0, overflow: 'hidden' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 14px',
+                  borderBottom: '1px solid var(--line)',
+                  backgroundColor: 'var(--surface-2)',
+                }}
+              >
+                <span className="label-caps" style={{ color: sec.accent }}>{sec.title}</span>
+                <span className="tnum" style={{ fontSize: 12, color: 'var(--muted)' }}>{sec.list.length}</span>
+              </div>
+              {sec.list.length === 0 ? (
+                <div style={{ padding: 16, fontSize: 12, color: 'var(--muted)' }}>
+                  Nothing in {sec.title.toLowerCase()}.
+                </div>
+              ) : (
+                <div>{sec.list.map(renderTaskRow)}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

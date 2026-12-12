@@ -1,11 +1,12 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { Portal } from './Portal';
 
 const ICON_MAP = {
-  success: { Icon: CheckCircle2, color: 'var(--color-success)' },
-  danger:  { Icon: AlertCircle,  color: 'var(--color-danger)' },
-  info:    { Icon: Info,         color: 'var(--color-info)' },
+  success: { Icon: CheckCircle2, color: 'var(--success)' },
+  danger: { Icon: AlertCircle, color: 'var(--danger)' },
+  info: { Icon: Info, color: 'var(--accent)' },
 };
 
 export const Toast = () => {
@@ -13,38 +14,24 @@ export const Toast = () => {
   if (!toastMessage) return null;
 
   const type = toastMessage.type || 'success';
-  const config = ICON_MAP[type] || ICON_MAP.success;
-  const { Icon, color } = config;
+  const { Icon, color } = ICON_MAP[type] || ICON_MAP.success;
 
   return (
-    <div className="toast-container">
-      <div
-        className="toast"
-        role="alert"
-        aria-live="polite"
-        onClick={dismissToast}
-        title="Click to dismiss"
-        style={{
-          borderLeft: `3px solid ${color}`,
-          pointerEvents: 'auto',
-          cursor: 'pointer',
-        }}
-      >
-        <Icon
-          size={16}
-          color={color}
-          strokeWidth={2.2}
-          style={{ flexShrink: 0 }}
-        />
-        <span style={{
-          fontSize: '0.8125rem',
-          fontWeight: 500,
-          color: 'var(--text-primary)',
-          lineHeight: 1.4,
-        }}>
-          {toastMessage.message}
-        </span>
+    <Portal>
+      <div className="toast-portal-wrap">
+        <button
+          type="button"
+          className="toast-pill"
+          role="alert"
+          aria-live="polite"
+          onClick={dismissToast}
+          title="Click to dismiss"
+          style={{ borderLeft: `3px solid ${color}` }}
+        >
+          <Icon size={16} color={color} strokeWidth={2.1} style={{ flexShrink: 0 }} />
+          <span>{toastMessage.message}</span>
+        </button>
       </div>
-    </div>
+    </Portal>
   );
 };

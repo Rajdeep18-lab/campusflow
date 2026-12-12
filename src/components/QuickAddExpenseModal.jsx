@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   X,
   Plus,
   Tag,
   Check,
+  Terminal,
+  SlidersHorizontal,
+  RotateCcw,
 } from 'lucide-react';
 import { useApp, getLocalDateStr, getLocalTimeStr } from '../context/AppContext';
 import {
@@ -15,7 +18,9 @@ import {
   getCategoryIcon,
   normalizeCategoryName,
 } from '../utils/categoryColors';
+import { parseExpenseCommand, getFrequentExpenseTemplates } from '../utils/expenseParser';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { Portal } from './Portal';
 
 const extractTimeFromISO = (isoStr) => {
   if (!isoStr) return '';
@@ -32,17 +37,25 @@ export const QuickAddExpenseModal = () => {
     setEditingExpense,
     prefilledDate,
     setPrefilledDate,
+    expenses,
+    monthlyBudget,
+    monthlyExpensesTotal,
     addExpense,
     editExpense,
     customCategories,
     addCustomCategory,
     preferences,
     currencySymbol,
+    formatCurrency,
+    formatDate,
     theme,
   } = useApp();
 
   const isEdit = Boolean(editingExpense);
   const isOpen = isQuickAddExpenseOpen || isEdit;
+
+  const [commandText, setCommandText] = useState('');
+  const [showFullForm, setShowFullForm] = useState(false);
 
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -52,18 +65,22 @@ export const QuickAddExpenseModal = () => {
   const [time, setTime] = useState(getLocalTimeStr());
   const [notes, setNotes] = useState('');
 
-  // Custom Category creation sub-flow
+  // Custom category creation sub-flow
   const [showAddCustom, setShowAddCustom] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [newCatIcon, setNewCatIcon] = useState('Tag');
   const [newCatColorIdx, setNewCatColorIdx] = useState(0);
 
-  // Form states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState('');
 
   const modalRef = useRef(null);
+  const commandInputRef = useRef(null);
   const amountInputRef = useRef(null);
+  const titleInputRef = useRef(null);
+  const dateInputRef = useRef(null);
+  const methodSelectRef = useRef(null);
+  const notesInputRef = useRef(null);
 
   const handleClose = () => {
     setIsQuickAddExpenseOpen(false);
@@ -77,41 +94,127 @@ export const QuickAddExpenseModal = () => {
     isOpen,
     onClose: handleClose,
     containerRef: modalRef,
-    initialFocusRef: amountInputRef,
+    initialFocusRef: isEdit ? amountInputRef : commandInputRef,
   });
 
-  // Populate fields on open or edit
   useEffect(() => {
-    if (isOpen) {
-      if (editingExpense) {
-        setTitle(editingExpense.title || '');
-        setAmount(editingExpense.amount ? String(editingExpense.amount) : '');
-        setCategory(normalizeCategoryName(editingExpense.category || 'Food'));
-        setPaymentMethod(editingExpense.paymentMethod || 'UPI');
-        setDate(editingExpense.date || getLocalDateStr());
-        setTime(editingExpense.time || extractTimeFromISO(editingExpense.createdAt) || getLocalTimeStr());
-        setNotes(editingExpense.notes || '');
-      } else {
-        setTitle('');
-        setAmount('');
-        setCategory(preferences?.defaultCategory || 'Food');
-        setPaymentMethod(preferences?.defaultPaymentMethod || 'UPI');
-        setDate(prefilledDate || getLocalDateStr());
-        setTime(getLocalTimeStr());
-        setNotes('');
-      }
-      setShowAddCustom(false);
-      setValidationError('');
+    if (!isOpen) return;
+    if (editingExpense) {
+      setCommandText('');
+      setShowFullForm(true);
+      setTitle(editingExpense.title || '');
+      setAmount(editingExpense.amount ? String(editingExpense.amount) : '');
+      setCategory(normalizeCategoryName(editingExpense.category || 'Food'));
+      setPaymentMethod(editingExpense.paymentMethod || 'UPI');
+      setDate(editingExpense.date || getLocalDateStr());
+      setTime(editingExpense.time || extractTimeFromISO(editingExpense.createdAt) || getLocalTimeStr());
+      setNotes(editingExpense.notes || '');
+    } else {
+      setCommandText('');
+      setShowFullForm(false);
+      setTitle('');
+      setAmount('');
+      setCategory(preferences?.defaultCategory || 'Food');
+      setPaymentMethod(preferences?.defaultPaymentMethod || 'UPI');
+      setDate(prefilledDate || getLocalDateStr());
+      setTime(getLocalTimeStr());
+      setNotes('');
     }
+    setShowAddCustom(false);
+    setValidationError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingExpense?.id, prefilledDate]);
 
+  // Live command parser (Add mode)
+  const handleCommandChange = (val) => {
+    setCommandText(val);
+    if (validationError) setValidationError('');
+    const parsed = parseExpenseCommand(val, {
+      customCategories,
+      defaultCategory: preferences?.defaultCategory || 'Food',
+      defaultPaymentMethod: preferences?.defaultPaymentMethod || 'UPI',
+      todayStr: prefilledDate || getLocalDateStr(),
+    });
+    setAmount(parsed.amount);
+    setCategory(parsed.category);
+    setPaymentMethod(parsed.paymentMethod);
+    setDate(parsed.date);
+    setTitle(parsed.title);
+    if (parsed.notes) setNotes(parsed.notes);
+  };
+
+  // Live safe-daily-spend preview
+  const safeSpendPreview = useMemo(() => {
+    if (monthlyBudget <= 0) return null;
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysLeft = Math.max(daysInMonth - now.getDate() + 1, 1);
+    const currentMonthPrefix = getLocalDateStr(now).substring(0, 7);
+
+    const parsedAmt = parseFloat(amount);
+    const deltaAmt = Number.isFinite(parsedAmt) && parsedAmt > 0 ? parsedAmt : 0;
+    const isTargetThisMonth = (date || '').startsWith(currentMonthPrefix);
+    const prevEditAmt = isEdit && (editingExpense?.date || '').startsWith(currentMonthPrefix)
+      ? Number(editingExpense?.amount || 0)
+      : 0;
+
+    const currentRemaining = monthlyBudget - monthlyExpensesTotal;
+    const nextRemaining = isTargetThisMonth
+      ? currentRemaining + prevEditAmt - deltaAmt
+      : currentRemaining + prevEditAmt;
+
+    const currentSafe = Math.max(Math.round(currentRemaining / daysLeft), 0);
+    const nextSafe = Math.max(Math.round(nextRemaining / daysLeft), 0);
+
+    return {
+      currentSafe,
+      nextSafe,
+      deltaAmt,
+      changed: deltaAmt > 0 && currentSafe !== nextSafe,
+    };
+  }, [monthlyBudget, monthlyExpensesTotal, amount, date, isEdit, editingExpense]);
+
+  const recentTemplates = useMemo(
+    () => getFrequentExpenseTemplates(expenses, 3),
+    [expenses]
+  );
+
+  const allCategoryList = useMemo(
+    () => [
+      ...CATEGORIES,
+      ...customCategories.map((c) => {
+        const iconDef = CUSTOM_CATEGORY_ICONS.find((i) => i.id === c.iconName);
+        return {
+          id: c.label,
+          label: c.label,
+          icon: iconDef ? iconDef.icon : Tag,
+          light: c.light,
+          dark: c.dark,
+        };
+      }),
+    ],
+    [customCategories]
+  );
+
   if (!isOpen) return null;
 
-  const handleCreateCustomCategory = (e) => {
-    e.preventDefault();
-    if (!newCatName.trim()) return;
+  const focusField = (ref) => {
+    setShowFullForm(true);
+    window.requestAnimationFrame(() => ref.current?.focus());
+  };
 
+  const applyTemplate = (tpl) => {
+    setAmount(String(tpl.amount));
+    setTitle(tpl.title);
+    setCategory(normalizeCategoryName(tpl.category));
+    setPaymentMethod(tpl.paymentMethod || 'UPI');
+    setNotes(tpl.notes || '');
+    setCommandText(`${tpl.amount} ${tpl.category} ${tpl.paymentMethod || 'UPI'} ${tpl.title}`.toLowerCase());
+    setValidationError('');
+  };
+
+  const handleCreateCustomCategory = () => {
+    if (!newCatName.trim()) return;
     const chosenColor = CUSTOM_CATEGORY_COLORS[newCatColorIdx] || CUSTOM_CATEGORY_COLORS[0];
     const created = addCustomCategory({
       name: newCatName.trim(),
@@ -119,7 +222,6 @@ export const QuickAddExpenseModal = () => {
       light: chosenColor.light,
       dark: chosenColor.dark,
     });
-
     if (created) {
       setCategory(created.label);
       setNewCatName('');
@@ -132,23 +234,25 @@ export const QuickAddExpenseModal = () => {
     setValidationError('');
 
     const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      setValidationError('Please enter an amount greater than 0.');
-      amountInputRef.current?.focus();
+    if (!amount || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      setValidationError('Enter an amount greater than 0.');
+      focusField(amountInputRef);
       return;
     }
 
-    if (!title.trim()) {
-      setValidationError('Please enter a description or merchant name.');
+    if (!category || !category.trim()) {
+      setValidationError('Select a category.');
+      setShowFullForm(true);
       return;
     }
+
+    const finalTitle = title.trim() || category;
 
     setIsSubmitting(true);
-
     try {
       const success = isEdit
         ? editExpense(editingExpense.id, {
-            title: title.trim(),
+            title: finalTitle,
             amount: parsedAmount,
             category,
             paymentMethod,
@@ -157,7 +261,7 @@ export const QuickAddExpenseModal = () => {
             notes: notes.trim(),
           })
         : addExpense({
-            title: title.trim(),
+            title: finalTitle,
             amount: parsedAmount,
             category,
             paymentMethod,
@@ -171,495 +275,511 @@ export const QuickAddExpenseModal = () => {
     }
   };
 
-  // Combine standard and custom categories
-  const allCategoryList = [
-    ...CATEGORIES,
-    ...customCategories.map(c => {
-      const iconDef = CUSTOM_CATEGORY_ICONS.find(i => i.id === c.iconName);
-      return {
-        id: c.label,
-        label: c.label,
-        icon: iconDef ? iconDef.icon : Tag,
-        light: c.light,
-        dark: c.dark,
-        isCustom: true,
-      };
-    }),
-  ];
-
   return (
-    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="quick-expense-modal-title">
+    <Portal>
       <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="modal-card modal-card-wide"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: '90vh',
-        }}
-        onClick={e => e.stopPropagation()}
+        className="overlay-backdrop"
+        onClick={handleClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quick-expense-modal-title"
       >
-        {/* Mobile grab handle */}
-        <div className="modal-grab-handle" />
+        <div
+          ref={modalRef}
+          tabIndex={-1}
+          className="ledger-modal wide"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="sheet-grab-handle" />
 
-        {/* Modal Header */}
-        <div style={{
-          padding: '16px 20px',
-          borderBottom: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-          <div>
-            <h2 id="quick-expense-modal-title" style={{ fontSize: '1.0625rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-              {isEdit ? 'Edit Expense' : 'Add Expense'}
-            </h2>
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-              {isEdit ? 'Update details for this transaction' : 'Log a purchase, meal, or campus bill'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="btn-icon"
-            aria-label="Close"
-            style={{ width: 30, height: 30, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
+          {/* Header */}
+          <div
+            style={{
+              padding: '16px 20px',
+              borderBottom: '1px solid var(--line)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
           >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Validation banner */}
-          {validationError && (
-            <div style={{
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-control)',
-              background: 'rgba(180,35,24,0.08)',
-              border: '1px solid var(--danger)',
-              fontSize: '0.8125rem',
-              color: 'var(--danger)',
-            }}>
-              {validationError}
+            <div>
+              <h2
+                id="quick-expense-modal-title"
+                className="font-display"
+                style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--ink)' }}
+              >
+                {isEdit ? 'Edit Entry' : 'Record Expense'}
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--muted)' }}>
+                {isEdit
+                  ? 'Update any field — press Enter to save'
+                  : 'Type naturally (e.g. "240 canteen upi lunch with Anika") or fill fields below'}
+              </p>
             </div>
-          )}
+            <button type="button" onClick={handleClose} className="btn-icon" aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
 
-          {/* Amount input row */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Amount <span style={{ color: 'var(--danger)' }}>*</span>
-            </label>
-            <div style={{ position: 'relative' }}>
-              <span style={{
-                position: 'absolute',
-                left: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                fontSize: '1.25rem',
-                fontWeight: 600,
-                color: 'var(--accent)',
-                pointerEvents: 'none',
-              }}>
-                {currencySymbol}
-              </span>
-              <input
-                ref={amountInputRef}
-                type="number"
-                step="any"
-                min="0.01"
-                placeholder="0.00"
-                value={amount}
-                onChange={e => {
-                  setAmount(e.target.value);
-                  if (validationError) setValidationError('');
-                }}
-                className="num"
+          <form
+            onSubmit={handleSubmit}
+            style={{ overflowY: 'auto', padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}
+          >
+            {validationError && (
+              <div
+                role="alert"
                 style={{
-                  width: '100%',
-                  height: 48,
-                  paddingLeft: 38,
-                  paddingRight: 14,
-                  fontSize: '1.375rem',
-                  fontWeight: 700,
+                  padding: '10px 12px',
                   borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-canvas)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Description input */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Expense Title <span style={{ color: 'var(--danger)' }}>*</span>
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Lunch at Canteen, Notebooks, Metro card recharge"
-              value={title}
-              onChange={e => {
-                setTitle(e.target.value);
-                if (validationError) setValidationError('');
-              }}
-              style={{
-                width: '100%',
-                height: 38,
-                padding: '0 12px',
-                fontSize: '0.875rem',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-canvas)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-              required
-            />
-          </div>
-
-          {/* Category Selection Grid */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <label style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>
-                Category <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowAddCustom(prev => !prev)}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--accent)',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  padding: 0,
+                  backgroundColor: 'var(--danger-soft)',
+                  border: '1px solid var(--danger)',
+                  fontSize: 13,
+                  color: 'var(--danger)',
+                  fontWeight: 500,
                 }}
               >
-                <Plus size={13} />
-                {showAddCustom ? 'Close Custom' : 'Custom Category'}
-              </button>
-            </div>
+                {validationError}
+              </div>
+            )}
 
-            {/* Custom Category Creation Drawer/Inline Box */}
-            {showAddCustom && (
-              <div style={{
-                padding: 12,
-                borderRadius: 'var(--radius-control)',
-                background: 'var(--bg-canvas)',
-                border: '1px dashed var(--accent)',
-                marginBottom: 10,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-              }}>
-                <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Create New Category
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    type="text"
-                    placeholder="Category name (e.g. Subscriptions)"
-                    value={newCatName}
-                    onChange={e => setNewCatName(e.target.value)}
-                    style={{
-                      flex: 1,
-                      height: 34,
-                      padding: '0 10px',
-                      borderRadius: 'var(--radius-control)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg-surface)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.8125rem',
-                      outline: 'none',
-                    }}
+            {/* Command Input (Add mode) */}
+            {!isEdit && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ position: 'relative' }}>
+                  <Terminal
+                    size={15}
+                    color="var(--accent)"
+                    style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
                   />
+                  <input
+                    ref={commandInputRef}
+                    type="text"
+                    value={commandText}
+                    onChange={(e) => handleCommandChange(e.target.value)}
+                    placeholder="240 canteen upi lunch with Anika"
+                    className="ledger-input"
+                    aria-label="Quick command expense input"
+                    style={{ paddingLeft: 36, fontSize: 15, minHeight: 46 }}
+                  />
+                </div>
+
+                {/* Live Parsed Editable Chips */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                   <button
                     type="button"
-                    onClick={handleCreateCustomCategory}
-                    disabled={!newCatName.trim()}
-                    className="btn btn-primary"
-                    style={{
-                      height: 34,
-                      padding: '0 12px',
-                      fontSize: '0.75rem',
-                    }}
+                    onClick={() => focusField(amountInputRef)}
+                    className={`chip${amount ? ' active' : ''}`}
+                    title="Edit amount"
                   >
-                    Save
+                    <span className="label-caps" style={{ color: 'inherit' }}>Amt</span>
+                    <span className="tnum" style={{ fontWeight: 600 }}>
+                      {amount ? `${currencySymbol}${amount}` : 'Required'}
+                    </span>
                   </button>
-                </div>
 
-                {/* Icon options */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', marginRight: 2 }}>Icon:</span>
-                  {CUSTOM_CATEGORY_ICONS.map(i => {
-                    const IconComp = i.icon;
-                    const isSelected = newCatIcon === i.id;
-                    return (
-                      <button
-                        key={i.id}
-                        type="button"
-                        onClick={() => setNewCatIcon(i.id)}
-                        style={{
-                          width: 26,
-                          height: 26,
-                          borderRadius: 6,
-                          border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
-                          background: isSelected ? 'var(--accent-subtle)' : 'var(--bg-surface)',
-                          color: isSelected ? 'var(--accent)' : 'var(--text-secondary)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <IconComp size={13} />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Color swatches */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', marginRight: 2 }}>Color:</span>
-                  {CUSTOM_CATEGORY_COLORS.map((c, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setNewCatColorIdx(idx)}
+                  <button
+                    type="button"
+                    onClick={() => setShowFullForm(true)}
+                    className="chip active"
+                    title="Change category"
+                  >
+                    <span
                       style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: 4,
-                        border: newCatColorIdx === idx ? '2px solid var(--text-primary)' : '1px solid transparent',
-                        background: c.light,
-                        cursor: 'pointer',
-                        padding: 0,
+                        width: 7,
+                        height: 7,
+                        borderRadius: '50%',
+                        backgroundColor: getCategoryColor(category, theme, customCategories),
                       }}
                     />
+                    <span>{category}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => focusField(methodSelectRef)}
+                    className="chip"
+                    title="Edit payment method"
+                  >
+                    <span>{paymentMethod}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => focusField(dateInputRef)}
+                    className="chip"
+                    title="Edit date"
+                  >
+                    <span className="tnum">{formatDate(date)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => focusField(titleInputRef)}
+                    className="chip"
+                    title="Edit title"
+                  >
+                    <span>{title || 'Add title'}</span>
+                  </button>
+
+                  {notes && (
+                    <button
+                      type="button"
+                      onClick={() => focusField(notesInputRef)}
+                      className="chip"
+                    >
+                      <span>Note: {notes}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowFullForm((p) => !p)}
+                    className="btn btn-ghost"
+                    style={{ minHeight: 32, padding: '0 8px', fontSize: 12, marginLeft: 'auto', color: 'var(--accent)' }}
+                  >
+                    <SlidersHorizontal size={13} />
+                    <span>{showFullForm ? 'Hide fields' : 'All fields'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Structured Form Fields (always visible in Edit mode or when toggled / incomplete) */}
+            {(isEdit || showFullForm) && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
+                  padding: isEdit ? 0 : 14,
+                  borderRadius: isEdit ? 0 : 'var(--radius-control)',
+                  border: isEdit ? 'none' : '1px solid var(--line)',
+                  backgroundColor: isEdit ? 'transparent' : 'var(--bg)',
+                }}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 0.9fr) minmax(0, 1.5fr)', gap: 12 }}>
+                  <div>
+                    <label htmlFor="exp-amount" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Amount ({currencySymbol}) *
+                    </label>
+                    <input
+                      id="exp-amount"
+                      ref={amountInputRef}
+                      type="number"
+                      step="any"
+                      min="0.01"
+                      placeholder="0.00"
+                      value={amount}
+                      onChange={(e) => {
+                        setAmount(e.target.value);
+                        if (validationError) setValidationError('');
+                      }}
+                      className="ledger-input tnum"
+                      style={{ fontWeight: 600, fontSize: 16 }}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="exp-title" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Title / Merchant *
+                    </label>
+                    <input
+                      id="exp-title"
+                      ref={titleInputRef}
+                      type="text"
+                      placeholder="Lunch at canteen, Metro card..."
+                      value={title}
+                      onChange={(e) => {
+                        setTitle(e.target.value);
+                        if (validationError) setValidationError('');
+                      }}
+                      className="ledger-input"
+                    />
+                  </div>
+                </div>
+
+                {/* Category Grid */}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <span className="label-caps">Category *</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddCustom((prev) => !prev)}
+                      className="btn btn-ghost"
+                      style={{ minHeight: 28, padding: '0 6px', fontSize: 12, color: 'var(--accent)' }}
+                    >
+                      <Plus size={13} />
+                      <span>{showAddCustom ? 'Close custom' : 'Custom category'}</span>
+                    </button>
+                  </div>
+
+                  {showAddCustom && (
+                    <div
+                      style={{
+                        padding: 12,
+                        borderRadius: 'var(--radius-control)',
+                        border: '1px dashed var(--accent)',
+                        backgroundColor: 'var(--surface)',
+                        marginBottom: 10,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input
+                          type="text"
+                          placeholder="Category name"
+                          value={newCatName}
+                          onChange={(e) => setNewCatName(e.target.value)}
+                          className="ledger-input"
+                          style={{ minHeight: 36 }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCreateCustomCategory}
+                          disabled={!newCatName.trim()}
+                          className="btn btn-primary"
+                          style={{ minHeight: 36 }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {CUSTOM_CATEGORY_ICONS.map((i) => {
+                          const IconComp = i.icon;
+                          const selected = newCatIcon === i.id;
+                          return (
+                            <button
+                              key={i.id}
+                              type="button"
+                              onClick={() => setNewCatIcon(i.id)}
+                              className={`btn-icon${selected ? ' active' : ''}`}
+                              aria-label={`Select icon ${i.label}`}
+                              style={{
+                                width: 30,
+                                height: 30,
+                                minWidth: 30,
+                                minHeight: 30,
+                                border: `1px solid ${selected ? 'var(--accent)' : 'var(--line)'}`,
+                                backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg)',
+                              }}
+                            >
+                              <IconComp size={14} />
+                            </button>
+                          );
+                        })}
+                        {CUSTOM_CATEGORY_COLORS.map((c, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setNewCatColorIdx(idx)}
+                            aria-label={`Select color ${idx + 1}`}
+                            style={{
+                              width: 20,
+                              height: 20,
+                              borderRadius: '50%',
+                              border: newCatColorIdx === idx ? '2px solid var(--ink)' : '1px solid transparent',
+                              backgroundColor: theme === 'dark' ? c.dark : c.light,
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(125px, 1fr))',
+                      gap: 6,
+                      maxHeight: 168,
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {allCategoryList.map((cat) => {
+                      const IconComponent = cat.icon || getCategoryIcon(cat.label, customCategories);
+                      const color = getCategoryColor(cat.label, theme, customCategories);
+                      const isSelected = category.toLowerCase() === cat.label.toLowerCase();
+
+                      return (
+                        <button
+                          key={cat.id || cat.label}
+                          type="button"
+                          onClick={() => setCategory(cat.label)}
+                          className={`chip${isSelected ? ' active' : ''}`}
+                          style={{ justifyContent: 'flex-start', width: '100%' }}
+                        >
+                          <IconComponent size={13} color={color} style={{ flexShrink: 0 }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {cat.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Date, Time & Method */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+                  <div>
+                    <label htmlFor="exp-date" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Date *
+                    </label>
+                    <input
+                      id="exp-date"
+                      ref={dateInputRef}
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="ledger-input"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="exp-time" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Time
+                    </label>
+                    <input
+                      id="exp-time"
+                      type="time"
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                      className="ledger-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="exp-method" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Payment Method
+                    </label>
+                    <select
+                      id="exp-method"
+                      ref={methodSelectRef}
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="ledger-input"
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {PAYMENT_METHODS.map((pm) => (
+                        <option key={pm.id} value={pm.id}>{pm.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Margin Note */}
+                <div>
+                  <label htmlFor="exp-notes" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    Margin Note (optional)
+                  </label>
+                  <input
+                    id="exp-notes"
+                    ref={notesInputRef}
+                    type="text"
+                    placeholder="Split with Anika, textbook edition..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    className="ledger-input"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Live Safe-Daily-Spend Preview */}
+            {safeSpendPreview && (
+              <div
+                className="margin-rule-left"
+                style={{
+                  paddingTop: 4,
+                  paddingBottom: 4,
+                  fontSize: 13,
+                  color: 'var(--muted)',
+                }}
+              >
+                {safeSpendPreview.changed ? (
+                  <span>
+                    Safe daily spend moves from{' '}
+                    <strong className="tnum" style={{ color: 'var(--ink)' }}>
+                      {formatCurrency(safeSpendPreview.currentSafe)}
+                    </strong>{' '}
+                    to{' '}
+                    <strong className="tnum" style={{ color: 'var(--accent)' }}>
+                      {formatCurrency(safeSpendPreview.nextSafe)}
+                    </strong>
+                    .
+                  </span>
+                ) : (
+                  <span>
+                    Current safe daily spend:{' '}
+                    <strong className="tnum" style={{ color: 'var(--ink)' }}>
+                      {formatCurrency(safeSpendPreview.currentSafe)}
+                    </strong>
+                    /day.
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Repeat a Recent One (Add mode) */}
+            {!isEdit && recentTemplates.length > 0 && (
+              <div>
+                <div className="label-caps" style={{ marginBottom: 8 }}>Repeat a recent one</div>
+                <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--line)', borderRadius: 'var(--radius-control)', overflow: 'hidden' }}>
+                  {recentTemplates.map((tpl) => (
+                    <button
+                      key={`${tpl.title}-${tpl.category}`}
+                      type="button"
+                      onClick={() => applyTemplate(tpl)}
+                      className="ledger-row-btn"
+                      style={{ padding: '10px 12px' }}
+                    >
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        <RotateCcw size={13} color="var(--muted)" />
+                        <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {tpl.title}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          {tpl.category} · {tpl.paymentMethod}
+                        </span>
+                      </span>
+                      <span className="tnum" style={{ fontSize: 13, fontWeight: 600 }}>
+                        {formatCurrency(tpl.amount)}
+                      </span>
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Category Grid */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(115px, 1fr))',
-              gap: 8,
-              maxHeight: 180,
-              overflowY: 'auto',
-              padding: 2,
-            }}>
-              {allCategoryList.map(cat => {
-                const IconComponent = cat.icon || getCategoryIcon(cat.label, customCategories);
-                const color = cat.light || getCategoryColor(cat.label, theme, customCategories);
-                const isSelected = category.toLowerCase() === cat.label.toLowerCase();
-
-                return (
-                  <button
-                    key={cat.id || cat.label}
-                    type="button"
-                    onClick={() => setCategory(cat.label)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '7px 10px',
-                      borderRadius: 'var(--radius-control)',
-                      border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
-                      background: isSelected ? 'var(--accent-subtle)' : 'var(--bg-canvas)',
-                      color: isSelected ? 'var(--accent)' : 'var(--text-primary)',
-                      fontSize: '0.75rem',
-                      fontWeight: isSelected ? 600 : 500,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 0.15s ease',
-                      minHeight: 38,
-                    }}
-                  >
-                    <span style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 4,
-                      background: color,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#FFFFFF',
-                      flexShrink: 0,
-                    }}>
-                      <IconComponent size={11} strokeWidth={2.2} />
-                    </span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {cat.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Date, Time & Payment Method row */}
-          <div className="modal-two-col">
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Date <span style={{ color: 'var(--danger)' }}>*</span>
-              </label>
-              <input
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: 38,
-                  padding: '0 10px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-canvas)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.8125rem',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-                required
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Time
-              </label>
-              <input
-                type="time"
-                value={time}
-                onChange={e => setTime(e.target.value)}
-                style={{
-                  width: '100%',
-                  height: 38,
-                  padding: '0 10px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-canvas)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.8125rem',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Payment Method
-            </label>
-            <select
-              value={paymentMethod}
-              onChange={e => setPaymentMethod(e.target.value)}
-              style={{
-                width: '100%',
-                height: 38,
-                padding: '0 10px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-canvas)',
-                color: 'var(--text-primary)',
-                fontSize: '0.8125rem',
-                outline: 'none',
-                cursor: 'pointer',
-                boxSizing: 'border-box',
-              }}
-            >
-              {PAYMENT_METHODS.map(pm => (
-                <option key={pm.id} value={pm.id}>{pm.label}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Optional Notes */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Optional Notes
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Split with Rohan, Exam guide revision"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              style={{
-                width: '100%',
-                height: 38,
-                padding: '0 12px',
-                fontSize: '0.8125rem',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-canvas)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          {/* Actions Footer */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 10,
-            marginTop: 8,
-            paddingTop: 12,
-            borderTop: '1px solid var(--border)',
-          }}>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn btn-secondary"
-              style={{
-                height: 38,
-                padding: '0 16px',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.8125rem',
-                fontWeight: 500,
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="btn btn-primary btn-modal"
+            {/* Footer */}
+            <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
-                cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                justifyContent: 'space-between',
+                gap: 10,
+                paddingTop: 12,
+                borderTop: '1px solid var(--line)',
               }}
             >
-              {isSubmitting ? (
-                <span>Saving...</span>
-              ) : (
-                <>
-                  <Check size={14} strokeWidth={2.5} />
-                  <span>{isEdit ? 'Save Changes' : 'Add Expense'}</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+              <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                Enter to save · Tab through fields · Esc to close
+              </span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" onClick={handleClose} className="btn btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={isSubmitting} className="btn btn-primary">
+                  <Check size={14} strokeWidth={2.4} />
+                  <span>{isSubmitting ? 'Saving...' : isEdit ? 'Save changes' : 'Save entry'}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };

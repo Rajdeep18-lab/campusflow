@@ -76,8 +76,8 @@ const fire = (title, body, tag, onClick) => {
   const n = new Notification(title, {
     body,
     tag,
-    icon: '/icon-512.svg',
-    badge: '/icon-192.svg',
+    icon: '/icon-512.png',
+    badge: '/icon-192.png',
     requireInteraction: false,
     silent: false,
   });

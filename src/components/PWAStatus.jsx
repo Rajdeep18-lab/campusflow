@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, WifiOff, Wifi } from 'lucide-react';
-
-/**
- * PWAUpdater — listens for SW update events safely.
- * PWAOfflineIndicator — shows a pill when the user is offline.
- */
+import { Portal } from './Portal';
 
 export const PWAUpdater = () => {
   const [needRefresh, setNeedRefresh] = useState(false);
@@ -30,9 +26,9 @@ export const PWAUpdater = () => {
       });
     };
 
-    navigator.serviceWorker.getRegistration().then(reg => {
+    navigator.serviceWorker.getRegistration().then((reg) => {
       if (reg) handleSWUpdate(reg);
-    }).catch(() => {/* silently ignore */});
+    }).catch(() => {});
   }, []);
 
   const handleUpdate = () => {
@@ -45,46 +41,17 @@ export const PWAUpdater = () => {
   if (!needRefresh) return null;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 16,
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: 99999,
-      background: 'var(--bg-surface)',
-      border: '1px solid var(--border)',
-      borderRadius: 'var(--radius-card)',
-      padding: '10px 16px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 12,
-      whiteSpace: 'nowrap',
-    }}>
-      <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-        A new version of CampusFlow is available
+    <Portal>
+      <div className="toast-portal-wrap" style={{ pointerEvents: 'auto' }}>
+        <div className="toast-pill" style={{ cursor: 'default' }}>
+          <span>A new version of CampusFlow is ready</span>
+          <button type="button" onClick={handleUpdate} className="btn btn-primary" style={{ minHeight: 30, padding: '0 10px', fontSize: 12 }}>
+            <RefreshCw size={12} />
+            <span>Update</span>
+          </button>
+        </div>
       </div>
-      <button
-        onClick={handleUpdate}
-        className="btn btn-primary"
-        style={{
-          height: 30,
-          padding: '0 12px',
-          borderRadius: 'var(--radius-control)',
-          background: 'var(--accent)',
-          color: '#FFFFFF',
-          fontWeight: 500,
-          fontSize: '0.75rem',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-        }}
-      >
-        <RefreshCw size={12} />
-        Update
-      </button>
-    </div>
+    </Portal>
   );
 };
 
@@ -115,28 +82,21 @@ export const PWAOfflineIndicator = () => {
   if (isOnline && !showReconnected) return null;
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 16,
-      left: '50%',
-      transform: 'translateX(-50%)',
-      zIndex: 99998,
-      background: isOnline ? 'var(--accent)' : 'var(--danger)',
-      color: '#FFFFFF',
-      borderRadius: 9999,
-      padding: '6px 14px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 8,
-      fontSize: '0.75rem',
-      fontWeight: 500,
-      whiteSpace: 'nowrap',
-    }}>
-      {isOnline
-        ? <Wifi size={13} color="#fff" />
-        : <WifiOff size={13} color="#fff" />
-      }
-      <span>{isOnline ? 'Back online' : 'Offline mode — local data active'}</span>
-    </div>
+    <Portal>
+      <div className="toast-portal-wrap">
+        <div
+          className="toast-pill"
+          style={{
+            backgroundColor: isOnline ? 'var(--success)' : 'var(--surface)',
+            color: isOnline ? '#FFFFFF' : 'var(--ink)',
+            borderColor: isOnline ? 'var(--success)' : 'var(--danger)',
+            cursor: 'default',
+          }}
+        >
+          {isOnline ? <Wifi size={14} /> : <WifiOff size={14} color="var(--danger)" />}
+          <span>{isOnline ? 'Back online' : 'Offline — local ledger active'}</span>
+        </div>
+      </div>
+    </Portal>
   );
 };

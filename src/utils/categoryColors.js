@@ -26,20 +26,20 @@ import {
  * Includes all 14 requested categories with harmonious light & dark accents.
  */
 export const CATEGORIES = [
-  { id: 'Food',                label: 'Food',                icon: Utensils,         light: '#1F4D3A', dark: '#5FA37F' },
-  { id: 'Canteen',             label: 'Canteen',             icon: Coffee,           light: '#2D6A4F', dark: '#74C69D' },
-  { id: 'Mess',                label: 'Mess',                icon: UtensilsCrossed,  light: '#5E7F4C', dark: '#8FB07A' },
-  { id: 'Groceries',           label: 'Groceries',           icon: ShoppingBag,      light: '#3A6B35', dark: '#88B04B' },
-  { id: 'Travel',              label: 'Travel',              icon: Navigation,       light: '#3B5B7A', dark: '#6F93B5' },
-  { id: 'Books & Stationery',  label: 'Books & Stationery',  icon: BookOpen,         light: '#A07A2C', dark: '#C9A04A' },
+  { id: 'Food',                label: 'Food',                icon: Utensils,         light: '#A8450F', dark: '#E8A24A' },
+  { id: 'Canteen',             label: 'Canteen',             icon: Coffee,           light: '#C2762B', dark: '#DDA059' },
+  { id: 'Mess',                label: 'Mess',                icon: UtensilsCrossed,  light: '#4C9A6A', dark: '#7FC8A0' },
+  { id: 'Groceries',           label: 'Groceries',           icon: ShoppingBag,      light: '#B5516B', dark: '#D67B93' },
+  { id: 'Travel',              label: 'Travel',              icon: Navigation,       light: '#3F7FBF', dark: '#6BA4DC' },
+  { id: 'Books & Stationery',  label: 'Books & Stationery',  icon: BookOpen,         light: '#7B5EA7', dark: '#A68BD1' },
   { id: 'Hostel Rent',         label: 'Hostel Rent',         icon: Home,             light: '#8A5A44', dark: '#C08A6E' },
-  { id: 'Shopping',            label: 'Shopping',            icon: Tag,              light: '#7A4E6D', dark: '#B07FA0' },
+  { id: 'Shopping',            label: 'Shopping',            icon: Tag,              light: '#945276', dark: '#C27CA2' },
   { id: 'Entertainment',       label: 'Entertainment',       icon: Film,             light: '#6E5A8A', dark: '#9C87BD' },
-  { id: 'Health',              label: 'Health',              icon: HeartPulse,       light: '#B42318', dark: '#F04438' },
-  { id: 'Education',           label: 'Education',           icon: GraduationCap,    light: '#2A6F97', dark: '#61A5C2' },
+  { id: 'Health',              label: 'Health',              icon: HeartPulse,       light: '#B42318', dark: '#E5604F' },
+  { id: 'Education',           label: 'Education',           icon: GraduationCap,    light: '#2F6B4F', dark: '#7FC8A0' },
   { id: 'Recharge & Internet', label: 'Recharge & Internet', icon: Wifi,             light: '#3F7482', dark: '#6FA9B7' },
-  { id: 'Personal Care',       label: 'Personal Care',       icon: Sparkles,         light: '#A0522D', dark: '#D27D2D' },
-  { id: 'Other',               label: 'Other',               icon: MoreHorizontal,   light: '#8E8A7F', dark: '#A39E92' },
+  { id: 'Personal Care',       label: 'Personal Care',       icon: Sparkles,         light: '#9E622A', dark: '#D49456' },
+  { id: 'Other',               label: 'Other',               icon: MoreHorizontal,   light: '#645E51', dark: '#A59E8E' },
 ];
 
 /**

@@ -1,46 +1,43 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
+import { BrandMark } from './Brand';
 
 export const EmptyState = ({
-  icon: Icon,
-  title,
-  description,
+  sentence,
   actionLabel,
   onAction,
+  theme = 'light',
 }) => {
   return (
-    <div className="empty-state animate-fade-in">
-      {Icon && (
-        <div className="empty-icon-wrap">
-          <Icon size={30} color="var(--accent)" strokeWidth={1.6} />
-        </div>
-      )}
-
-      <h3 style={{
-        fontFamily: 'var(--font-heading)',
-        fontSize: '1.0625rem',
-        fontWeight: 700,
-        color: 'var(--text-primary)',
-        letterSpacing: '-0.02em',
-        marginBottom: 8,
-      }}>
-        {title}
-      </h3>
-
-      <p style={{
-        fontSize: '0.875rem',
-        color: 'var(--text-muted)',
-        maxWidth: 380,
-        lineHeight: 1.65,
-        marginBottom: actionLabel ? 24 : 0,
-      }}>
-        {description}
+    <div
+      className="ledger-card animate-fade-in"
+      style={{
+        padding: '36px 24px',
+        textAlign: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 14,
+      }}
+    >
+      <BrandMark size={28} theme={theme} />
+      <p
+        className="font-display"
+        style={{
+          margin: 0,
+          fontSize: 17,
+          fontWeight: 500,
+          color: 'var(--ink)',
+          maxWidth: 420,
+          lineHeight: 1.45,
+        }}
+      >
+        {sentence}
       </p>
-
       {actionLabel && onAction && (
-        <button onClick={onAction} className="btn btn-primary">
-          <Plus size={14} strokeWidth={2.5} />
-          {actionLabel}
+        <button type="button" onClick={onAction} className="btn btn-primary">
+          <Plus size={15} strokeWidth={2.2} />
+          <span>{actionLabel}</span>
         </button>
       )}
     </div>

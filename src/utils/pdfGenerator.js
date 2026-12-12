@@ -91,46 +91,53 @@ export const generateMonthlyExpensePDF = ({
   const currencyPrefix = currency === 'INR' ? 'Rs. ' : `${currency} `;
   const formatAmount = (amt) => `${currencyPrefix}${Number(amt).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const primaryGreen = [31, 77, 58]; // #1F4D3A
-  const darkText = [28, 27, 24];     // #1C1B18
-  const mutedText = [95, 91, 82];    // #5F5B52
-  const bgLight = [247, 245, 240];   // #F7F5F0
-  const borderLight = [228, 224, 214]; // #E4E0D6
+  const inkDark = [29, 27, 22];      // #1D1B16
+  const amberAccent = [168, 69, 15]; // #A8450F
+  const amberBar = [232, 162, 74];   // #E8A24A
+  const darkText = [29, 27, 22];     // #1D1B16
+  const mutedText = [100, 94, 81];   // #645E51
+  const bgLight = [251, 248, 241];   // #FBF8F1
+  const borderLight = [225, 216, 197]; // #E1D8C5
+  const primaryGreen = inkDark;
 
-  let currentY = 18;
+  let currentY = 16;
 
-  // ── Header & Branding ──
-  doc.setFillColor(...primaryGreen);
-  doc.rect(14, currentY, 182, 3, 'F');
-  currentY += 8;
+  // ── Header & Rising Rules Brand Mark ──
+  doc.setFillColor(...inkDark);
+  doc.roundedRect(14, currentY + 5.2, 5.2, 1.8, 0.8, 0.8, 'F');
+  doc.roundedRect(16.0, currentY + 2.6, 5.2, 1.8, 0.8, 0.8, 'F');
+  doc.setFillColor(...amberBar);
+  doc.roundedRect(18.0, currentY, 5.2, 1.8, 0.8, 0.8, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(...primaryGreen);
-  doc.text('CAMPUSFLOW', 14, currentY);
+  doc.setFontSize(18);
+  doc.setTextColor(...inkDark);
+  doc.text('campusflow', 26, currentY + 6.2);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(...mutedText);
   const genDateStr = `Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`;
-  doc.text(genDateStr, 196, currentY, { align: 'right' });
-  currentY += 6;
+  doc.text(genDateStr, 196, currentY + 6.2, { align: 'right' });
+  currentY += 12;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...darkText);
-  doc.text(`Monthly Financial Statement — ${monthName} ${year}`, 14, currentY);
+  doc.text(`Monthly Ledger Statement — ${monthName} ${year}`, 14, currentY);
   currentY += 5;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...mutedText);
   doc.text(`Account: ${userName} ${userEmail ? `(${userEmail})` : ''}`, 14, currentY);
-  currentY += 8;
+  currentY += 7;
 
-  // Divider
-  doc.setDrawColor(...borderLight);
+  // Margin rule accent line
+  doc.setDrawColor(...amberAccent);
+  doc.setLineWidth(0.5);
   doc.line(14, currentY, 196, currentY);
+  doc.setLineWidth(0.2);
   currentY += 7;
 
   // ── Summary Cards (Grid of 4 Metric Boxes) ──

@@ -1,10 +1,12 @@
 import React, { useState, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { BrandStack } from './Brand';
+import { Portal } from './Portal';
 
 export const OnboardingModal = () => {
-  const { profile, completeOnboarding } = useApp();
+  const { profile, completeOnboarding, theme } = useApp();
   const [name, setName] = useState('');
   const modalRef = useRef(null);
   const inputRef = useRef(null);
@@ -26,120 +28,75 @@ export const OnboardingModal = () => {
   };
 
   return (
-    <div className="modal-overlay" style={{ background: 'rgba(28,27,24,0.6)' }} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <Portal>
       <div
-        ref={modalRef}
-        tabIndex={-1}
-        className="modal-card"
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: '28px 24px',
-          textAlign: 'center',
-        }}
+        className="overlay-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-title"
       >
-        {/* Brand Icon */}
-        <div style={{
-          width: 44,
-          height: 44,
-          borderRadius: 'var(--radius-control)',
-          background: 'var(--accent)',
-          color: '#FFFFFF',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '1.25rem',
-          fontWeight: 700,
-          margin: '0 auto 16px',
-        }}>
-          C
-        </div>
-
-        {/* Title */}
-        <h2 id="onboarding-title" style={{
-          fontSize: '1.25rem',
-          fontWeight: 600,
-          letterSpacing: '-0.02em',
-          color: 'var(--text-primary)',
-          margin: '0 0 6px',
-        }}>
-          Welcome to CampusFlow
-        </h2>
-        <p style={{
-          fontSize: '0.8125rem',
-          color: 'var(--text-secondary)',
-          lineHeight: 1.5,
-          margin: '0 auto 20px',
-          maxWidth: 300,
-        }}>
-          Keep track of your campus expenses and tasks in one quiet, calm place.
-        </p>
-
-        {/* Name Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ textAlign: 'left' }}>
-            <label className="form-label" style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
-              What is your name?
-            </label>
-            <input
-              ref={inputRef}
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Rajdeep"
-              className="form-input"
-              style={{
-                width: '100%',
-                height: 38,
-                padding: '0 12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                fontSize: '0.875rem',
-                outline: 'none',
-              }}
-              autoFocus
-              maxLength={40}
-              required
-            />
+        <div
+          ref={modalRef}
+          tabIndex={-1}
+          className="ledger-modal compact"
+          style={{ padding: '28px 24px' }}
+        >
+          <div className="sheet-grab-handle" />
+          <div style={{ marginBottom: 18 }}>
+            <BrandStack markSize={34} wordSize={18} theme={theme} />
           </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
+          <h2
+            id="onboarding-title"
+            className="font-display"
             style={{
-              height: 38,
-              borderRadius: 'var(--radius-control)',
-              background: 'var(--accent)',
-              color: '#FFFFFF',
-              fontWeight: 500,
-              fontSize: '0.875rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              marginTop: 4,
+              fontSize: 22,
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              color: 'var(--ink)',
+              margin: '0 0 6px',
             }}
-            disabled={!name.trim()}
           >
-            <Sparkles size={15} />
-            Get started
-          </button>
-        </form>
+            Welcome to your ledger
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 20px' }}>
+            What name should appear on your daily greeting and PDF statements?
+          </p>
 
-        <p style={{
-          fontSize: '0.6875rem',
-          color: 'var(--text-muted)',
-          marginTop: 16,
-          marginBottom: 0,
-        }}>
-          Data is saved on this device and synced with your account.
-        </p>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <label htmlFor="onboarding-name-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                Your Name
+              </label>
+              <input
+                id="onboarding-name-input"
+                ref={inputRef}
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Rajdeep"
+                className="ledger-input"
+                maxLength={40}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!name.trim()}
+              style={{ width: '100%' }}
+            >
+              <span>Get started</span>
+              <ArrowRight size={15} />
+            </button>
+          </form>
+
+          <p style={{ fontSize: 12, color: 'var(--muted)', margin: '14px 0 0' }}>
+            Saved on this device and synced with your account.
+          </p>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };
