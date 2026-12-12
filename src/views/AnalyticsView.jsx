@@ -43,6 +43,7 @@ export const AnalyticsView = () => {
   }, [expenses, currentMonthKey]);
 
   const [selectedMonthKey, setSelectedMonthKey] = useState(currentMonthKey);
+  const [selectedBarDay, setSelectedBarDay] = useState(null);
   const activeMonthKey = monthOptions.some(m => m.key === selectedMonthKey) ? selectedMonthKey : currentMonthKey;
 
   const [selYear, selMonthNum] = activeMonthKey.split('-').map(Number);
@@ -77,14 +78,13 @@ export const AnalyticsView = () => {
     const bars = Array.from({ length: activeDayLimit }, (_, i) => {
       const dayNum = i + 1;
       const dateKey = `${monthPrefix}-${String(dayNum).padStart(2, '0')}`;
-      const amount = expenses
-        .filter(e => e.date === dateKey)
-        .reduce((s, e) => s + Number(e.amount || 0), 0);
+      const dayItems = expenses.filter(e => e.date === dateKey);
+      const amount = dayItems.reduce((s, e) => s + Number(e.amount || 0), 0);
 
       if (amount > max) max = amount;
       if (amount > highest.amount) highest = { day: dayNum, amount };
 
-      return { day: dayNum, amount, isToday: isCurrentMonth && dayNum === currentDayOfMonth };
+      return { day: dayNum, amount, count: dayItems.length, isToday: isCurrentMonth && dayNum === currentDayOfMonth };
     });
 
     return {
@@ -151,7 +151,10 @@ export const AnalyticsView = () => {
           <select
             className="form-input"
             value={activeMonthKey}
-            onChange={(e) => setSelectedMonthKey(e.target.value)}
+            onChange={(e) => {
+              setSelectedMonthKey(e.target.value);
+              setSelectedBarDay(null);
+            }}
             aria-label="Select month for analytics"
             style={{
               height: 34,
@@ -285,7 +288,13 @@ export const AnalyticsView = () => {
             <div className="card-header">
               <span className="card-title">Daily spending</span>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                Dashed line is the {formatCurrency(dailyAvg)} average
+                {(() => {
+                  const selectedBar = selectedBarDay ? dailyBars.find(b => b.day === selectedBarDay) : null;
+                  if (selectedBar) {
+                    return `${selectedBar.day} ${monthShort}: ${formatCurrency(selectedBar.amount)} (${selectedBar.count} tx)`;
+                  }
+                  return `Dashed line is the ${formatCurrency(dailyAvg)} average`;
+                })()}
               </span>
             </div>
 
@@ -334,10 +343,21 @@ export const AnalyticsView = () => {
                 }}>
                   {dailyBars.map(bar => {
                     const heightPercent = maxDayVal > 0 ? (bar.amount / maxDayVal) * 100 : 0;
+                    const isSelectedBar = selectedBarDay === bar.day;
                     return (
                       <div
                         key={bar.day}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedBarDay(prev => prev === bar.day ? null : bar.day)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedBarDay(prev => prev === bar.day ? null : bar.day);
+                          }
+                        }}
                         title={`Day ${bar.day}: ${formatCurrency(bar.amount)}`}
+                        aria-label={`Day ${bar.day} ${monthShort}: ${formatCurrency(bar.amount)}`}
                         style={{
                           flex: 1,
                           height: '100%',
@@ -349,14 +369,16 @@ export const AnalyticsView = () => {
                         <div style={{
                           width: '100%',
                           height: `${Math.max(heightPercent, bar.amount > 0 ? 4 : 0)}%`,
-                          background: bar.isToday
-                            ? 'var(--accent)'
-                            : bar.amount > 0
-                              ? (isDark ? '#2E4C3B' : '#88AC97')
-                              : 'transparent',
+                          background: isSelectedBar
+                            ? 'var(--warning)'
+                            : bar.isToday
+                              ? 'var(--accent)'
+                              : bar.amount > 0
+                                ? (isDark ? '#2E4C3B' : '#88AC97')
+                                : 'transparent',
                           borderRadius: '2px 2px 0 0',
                           minHeight: bar.amount > 0 ? 3 : 0,
-                          transition: 'height 0.2s',
+                          transition: 'height 0.2s, background 0.15s',
                         }} />
                       </div>
                     );

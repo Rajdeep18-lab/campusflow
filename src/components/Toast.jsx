@@ -9,7 +9,7 @@ const ICON_MAP = {
 };
 
 export const Toast = () => {
-  const { toastMessage } = useApp();
+  const { toastMessage, dismissToast } = useApp();
   if (!toastMessage) return null;
 
   const type = toastMessage.type || 'success';
@@ -22,9 +22,12 @@ export const Toast = () => {
         className="toast"
         role="alert"
         aria-live="polite"
+        onClick={dismissToast}
+        title="Click to dismiss"
         style={{
           borderLeft: `3px solid ${color}`,
           pointerEvents: 'auto',
+          cursor: 'pointer',
         }}
       >
         <Icon

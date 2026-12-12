@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const GlobalSearchModal = () => {
   const {
@@ -20,50 +21,61 @@ export const GlobalSearchModal = () => {
   } = useApp();
 
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setIsGlobalSearchOpen(prev => !prev);
-      } else if (e.key === 'Escape' && isGlobalSearchOpen) {
-        setIsGlobalSearchOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isGlobalSearchOpen, setIsGlobalSearchOpen]);
-
-  if (!isGlobalSearchOpen) return null;
+  const modalRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const handleClose = () => {
     setIsGlobalSearchOpen(false);
     setQuery('');
   };
 
+  useDialogA11y({
+    isOpen: isGlobalSearchOpen,
+    onClose: handleClose,
+    containerRef: modalRef,
+    initialFocusRef: searchInputRef,
+  });
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsGlobalSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setIsGlobalSearchOpen]);
+
+  if (!isGlobalSearchOpen) return null;
+
   const q = query.trim().toLowerCase();
 
   const filteredExpenses = q
     ? expenses.filter(e =>
-        e.title.toLowerCase().includes(q) ||
-        e.category.toLowerCase().includes(q) ||
+        (e.title || '').toLowerCase().includes(q) ||
+        (e.category || '').toLowerCase().includes(q) ||
+        (e.paymentMethod || '').toLowerCase().includes(q) ||
         (e.notes && e.notes.toLowerCase().includes(q)) ||
-        e.amount.toString().includes(q)
+        String(e.amount ?? '').includes(q)
       )
     : [];
 
   const filteredTodos = q
     ? todos.filter(t =>
-        t.title.toLowerCase().includes(q) ||
-        t.priority.toLowerCase().includes(q)
+        (t.title || '').toLowerCase().includes(q) ||
+        (t.priority || '').toLowerCase().includes(q) ||
+        (t.tag && t.tag.toLowerCase().includes(q))
       )
     : [];
 
   const hasResults = filteredExpenses.length > 0 || filteredTodos.length > 0;
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-label="Global Search">
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="modal-card modal-card-wide"
         onClick={e => e.stopPropagation()}
       >
@@ -79,6 +91,7 @@ export const GlobalSearchModal = () => {
         }}>
           <Search size={16} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
           <input
+            ref={searchInputRef}
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
@@ -96,6 +109,7 @@ export const GlobalSearchModal = () => {
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
               className="btn-icon"
               aria-label="Clear"
@@ -141,9 +155,18 @@ export const GlobalSearchModal = () => {
                       return (
                         <div
                           key={exp.id}
+                          role="button"
+                          tabIndex={0}
                           onClick={() => {
                             handleClose();
                             openExpenseDetail(exp);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleClose();
+                              openExpenseDetail(exp);
+                            }
                           }}
                           style={{
                             display: 'flex',
@@ -190,10 +213,20 @@ export const GlobalSearchModal = () => {
                     {filteredTodos.map(todo => (
                       <div
                         key={todo.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => {
                           handleClose();
                           setActivePage('todos');
                           openEditTaskModal(todo);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleClose();
+                            setActivePage('todos');
+                            openEditTaskModal(todo);
+                          }
                         }}
                         style={{
                           display: 'flex',
@@ -213,10 +246,8 @@ export const GlobalSearchModal = () => {
                           <input
                             type="checkbox"
                             checked={todo.completed}
-                            onChange={e => {
-                              e.stopPropagation();
-                              toggleTodoCompleted(todo.id);
-                            }}
+                            onClick={e => e.stopPropagation()}
+                            onChange={() => toggleTodoCompleted(todo.id)}
                             style={{ width: 14, height: 14, accentColor: 'var(--accent)', cursor: 'pointer', flexShrink: 0 }}
                           />
                           <div style={{ minWidth: 0 }}>

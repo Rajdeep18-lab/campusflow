@@ -108,6 +108,7 @@ export const CalendarView = () => {
           {/* Month switcher */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button
+              type="button"
               onClick={() => setCurrentDate(new Date(year, month - 1, 1))}
               className="btn-icon"
               style={{ width: 26, height: 26 }}
@@ -119,6 +120,7 @@ export const CalendarView = () => {
               {MONTH_NAMES[month]} {year}
             </span>
             <button
+              type="button"
               onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
               className="btn-icon"
               style={{ width: 26, height: 26 }}
@@ -130,6 +132,7 @@ export const CalendarView = () => {
 
           {/* Today button */}
           <button
+            type="button"
             onClick={() => {
               const t = new Date();
               setCurrentDate(t);
@@ -190,7 +193,17 @@ export const CalendarView = () => {
               return (
                 <div
                   key={dateStr}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedDateStr(dateStr)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedDateStr(dateStr);
+                    }
+                  }}
+                  aria-label={`${day} ${MONTH_NAMES[month]} ${year}`}
+                  aria-pressed={isSelected}
                   className="cal-day-cell"
                   style={{
                     border: isSelected
@@ -381,7 +394,15 @@ export const CalendarView = () => {
                 {selectedData.todos.map(todo => (
                   <div
                     key={todo.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => openEditTaskModal(todo)}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openEditTaskModal(todo);
+                      }
+                    }}
                     className="clickable-row"
                     style={{
                       display: 'flex',

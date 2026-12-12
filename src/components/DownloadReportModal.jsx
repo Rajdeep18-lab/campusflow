@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { X, FileText, Download, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { generateMonthlyExpensePDF } from '../utils/pdfGenerator';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 const MONTHS = [
   { value: 1, label: 'January' },
@@ -37,21 +38,19 @@ export const DownloadReportModal = () => {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [isGenerating, setIsGenerating] = useState(false);
-
-  useEffect(() => {
-    if (!isReportModalOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsReportModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isReportModalOpen, setIsReportModalOpen]);
-
-  if (!isReportModalOpen) return null;
+  const modalRef = useRef(null);
 
   const handleClose = () => {
     setIsReportModalOpen(false);
   };
+
+  useDialogA11y({
+    isOpen: isReportModalOpen,
+    onClose: handleClose,
+    containerRef: modalRef,
+  });
+
+  if (!isReportModalOpen) return null;
 
   // Compute stats for selected month/year
   const monthStr = String(selectedMonth).padStart(2, '0');
@@ -96,8 +95,10 @@ export const DownloadReportModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="modal-card modal-card-compact"
         style={{ padding: 24 }}
         onClick={e => e.stopPropagation()}
@@ -119,7 +120,7 @@ export const DownloadReportModal = () => {
               <FileText size={18} strokeWidth={2} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+              <h3 id="report-modal-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
                 Download Expense Report
               </h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>

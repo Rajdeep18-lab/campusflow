@@ -1,12 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const OnboardingModal = () => {
   const { profile, completeOnboarding } = useApp();
   const [name, setName] = useState('');
+  const modalRef = useRef(null);
+  const inputRef = useRef(null);
 
-  if (profile?.isOnboarded) return null;
+  const isOpen = !profile?.isOnboarded;
+
+  useDialogA11y({
+    isOpen,
+    onClose: null,
+    containerRef: modalRef,
+    initialFocusRef: inputRef,
+  });
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -14,8 +26,10 @@ export const OnboardingModal = () => {
   };
 
   return (
-    <div className="modal-overlay" style={{ background: 'rgba(28,27,24,0.6)' }}>
+    <div className="modal-overlay" style={{ background: 'rgba(28,27,24,0.6)' }} role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="modal-card"
         style={{
           width: '100%',
@@ -45,7 +59,7 @@ export const OnboardingModal = () => {
         </div>
 
         {/* Title */}
-        <h2 style={{
+        <h2 id="onboarding-title" style={{
           fontSize: '1.25rem',
           fontWeight: 600,
           letterSpacing: '-0.02em',
@@ -71,6 +85,7 @@ export const OnboardingModal = () => {
               What is your name?
             </label>
             <input
+              ref={inputRef}
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}

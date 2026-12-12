@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import {
   BarChart3,
   User,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const MobileMoreDrawer = () => {
   const {
@@ -25,28 +26,15 @@ export const MobileMoreDrawer = () => {
   } = useApp();
 
   const { currentUser, logout } = useAuth();
+  const drawerRef = useRef(null);
+  const closeBtnRef = useRef(null);
 
-  // Close on ESC key
-  useEffect(() => {
-    if (!isMobileMoreOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsMobileMoreOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileMoreOpen, setIsMobileMoreOpen]);
-
-  // Lock body scroll when drawer is open on mobile
-  useEffect(() => {
-    if (isMobileMoreOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isMobileMoreOpen]);
+  useDialogA11y({
+    isOpen: isMobileMoreOpen,
+    onClose: () => setIsMobileMoreOpen(false),
+    containerRef: drawerRef,
+    initialFocusRef: closeBtnRef,
+  });
 
   if (!isMobileMoreOpen) return null;
 
@@ -124,6 +112,8 @@ export const MobileMoreDrawer = () => {
 
       {/* Slide-Up Bottom Sheet */}
       <div
+        ref={drawerRef}
+        tabIndex={-1}
         style={{
           position: 'fixed',
           bottom: 0,
@@ -171,6 +161,8 @@ export const MobileMoreDrawer = () => {
             </span>
           </div>
           <button
+            ref={closeBtnRef}
+            type="button"
             onClick={() => setIsMobileMoreOpen(false)}
             className="btn-icon"
             style={{ width: 32, height: 32 }}
@@ -193,6 +185,12 @@ export const MobileMoreDrawer = () => {
           {/* User Account Info Card */}
           <div
             onClick={() => navigateTo('profile')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigateTo('profile');
+              }
+            }}
             style={{
               padding: '14px 16px',
               borderRadius: 'var(--radius-card)',
@@ -320,6 +318,7 @@ export const MobileMoreDrawer = () => {
               return (
                 <button
                   key={id}
+                  type="button"
                   onClick={() => navigateTo(id)}
                   style={{
                     display: 'flex',
@@ -440,6 +439,7 @@ export const MobileMoreDrawer = () => {
             </div>
 
             <button
+              type="button"
               onClick={toggleTheme}
               className="btn btn-secondary"
               style={{
@@ -457,6 +457,7 @@ export const MobileMoreDrawer = () => {
 
           {/* Sign Out Button */}
           <button
+            type="button"
             onClick={handleLogout}
             style={{
               display: 'flex',

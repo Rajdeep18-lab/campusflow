@@ -26,9 +26,18 @@ export const Navbar = () => {
       {/* Mobile brand (<= 768px) */}
       <div
         className="mobile-only-flex items-center gap-2 cursor-pointer"
+        role="button"
+        tabIndex={0}
         onClick={() => {
           setActivePage('dashboard');
           setIsMobileMoreOpen(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setActivePage('dashboard');
+            setIsMobileMoreOpen(false);
+          }
         }}
         style={{ minWidth: 0, flexShrink: 0 }}
       >
@@ -42,6 +51,7 @@ export const Navbar = () => {
 
       {/* Desktop Search Button (>= 768px) */}
       <button
+        type="button"
         onClick={() => setIsGlobalSearchOpen(true)}
         className="nav-search-btn desktop-only"
         title="Search expenses, tasks (Ctrl+K)"
@@ -55,6 +65,7 @@ export const Navbar = () => {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         {/* Mobile Search Icon */}
         <button
+          type="button"
           onClick={() => setIsGlobalSearchOpen(true)}
           className="btn-icon mobile-only-flex"
           title="Search"
@@ -66,6 +77,7 @@ export const Navbar = () => {
 
         {/* Theme Toggle */}
         <button
+          type="button"
           onClick={toggleTheme}
           className="theme-toggle-btn"
           title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}

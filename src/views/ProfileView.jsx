@@ -1,22 +1,15 @@
 import React, { useState, useRef } from 'react';
 import {
-  User,
-  Mail,
-  Calendar,
-  Shield,
   Key,
   LogOut,
   Camera,
-  Check,
   X,
-  AlertCircle,
-  ExternalLink,
-  Sparkles,
   ArrowLeft,
   Settings,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const ProfileView = () => {
   const { profile, updateProfile, showToast, setActivePage } = useApp();
@@ -44,6 +37,15 @@ export const ProfileView = () => {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   const fileInputRef = useRef(null);
+  const passwordModalRef = useRef(null);
+  const newPasswordInputRef = useRef(null);
+
+  useDialogA11y({
+    isOpen: showPasswordModal,
+    onClose: () => setShowPasswordModal(false),
+    containerRef: passwordModalRef,
+    initialFocusRef: newPasswordInputRef,
+  });
 
   // Derived account metadata
   const email = currentUser?.email || 'student@campus.edu';
@@ -247,6 +249,7 @@ export const ProfileView = () => {
           </h2>
           {!isEditing ? (
             <button
+              type="button"
               onClick={() => {
                 setNameInput(displayName);
                 setIsEditing(true);
@@ -264,6 +267,7 @@ export const ProfileView = () => {
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => setIsEditing(false)}
               className="btn btn-secondary"
               style={{
@@ -696,20 +700,24 @@ export const ProfileView = () => {
 
       {/* Direct Password Modal */}
       {showPasswordModal && (
-        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
+        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)} role="dialog" aria-modal="true" aria-labelledby="change-password-title">
           <div
+            ref={passwordModalRef}
+            tabIndex={-1}
             className="modal-card modal-card-compact"
             style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
           >
             <div className="modal-grab-handle" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+              <h3 id="change-password-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                 Change Password
               </h3>
               <button
+                type="button"
                 onClick={() => setShowPasswordModal(false)}
                 className="btn-icon"
+                aria-label="Close"
                 style={{ width: 26, height: 26, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
               >
                 <X size={16} />
@@ -728,6 +736,7 @@ export const ProfileView = () => {
                   New Password
                 </label>
                 <input
+                  ref={newPasswordInputRef}
                   type="password"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}

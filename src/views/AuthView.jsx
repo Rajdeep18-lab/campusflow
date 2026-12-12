@@ -13,6 +13,8 @@ export const AuthView = () => {
     login,
     signup,
     resetPassword,
+    enterLocalMode,
+    isFirebaseConfigured,
     authError,
     setAuthError,
   } = useAuth();
@@ -570,6 +572,17 @@ export const AuthView = () => {
                     ? (mode === 'login' ? 'Signing in…' : 'Creating account…')
                     : (mode === 'login' ? 'Sign in' : 'Create account')}
                 </button>
+
+                {!isFirebaseConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => enterLocalMode(name || 'Student')}
+                    className="btn btn-secondary btn-auth"
+                    style={{ width: '100%' }}
+                  >
+                    Continue in Local Mode (Offline)
+                  </button>
+                )}
               </form>
 
               {/* Bottom switch link */}

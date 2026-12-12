@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   getNotifPermission,
   requestNotifPermission,
@@ -37,6 +37,62 @@ export const getLocalDateStr = (date = new Date()) => {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+};
+
+export const getLocalTimeStr = (date = new Date()) => {
+  const h = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${h}:${min}`;
+};
+
+const generateUniqueId = (prefix = 'id') => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+};
+
+const normalizeExpenses = (list) => {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list
+    .filter(item => item && typeof item === 'object')
+    .map(item => {
+      let id = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : generateUniqueId('exp');
+      while (seen.has(id)) {
+        id = generateUniqueId('exp');
+      }
+      seen.add(id);
+      return {
+        ...item,
+        id,
+        title: String(item.title || '').trim() || 'Untitled expense',
+        amount: Number(item.amount) || 0,
+        category: item.category || 'Other',
+        paymentMethod: item.paymentMethod || 'UPI',
+        date: item.date || getLocalDateStr(),
+        time: typeof item.time === 'string' ? item.time : '',
+        notes: typeof item.notes === 'string' ? item.notes : '',
+      };
+    });
+};
+
+const normalizeTodos = (list) => {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list
+    .filter(item => item && typeof item === 'object')
+    .map(item => {
+      let id = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : generateUniqueId('todo');
+      while (seen.has(id)) {
+        id = generateUniqueId('todo');
+      }
+      seen.add(id);
+      return {
+        ...item,
+        id,
+      };
+    });
 };
 
 export const CURRENCY_SYMBOLS = {
@@ -133,9 +189,9 @@ export const AppProvider = ({ children }) => {
 
           return {
             profile: loadedProfile,
-            expenses: loadedExpenses,
+            expenses: normalizeExpenses(loadedExpenses),
             budget: loadedBudget,
-            todos: loadedTodos,
+            todos: normalizeTodos(loadedTodos),
             categories: loadedCategories,
             preferences: loadedPreferences,
           };
@@ -183,9 +239,9 @@ export const AppProvider = ({ children }) => {
 
     return {
       profile: loadedProfile,
-      expenses: loadedExpenses,
+      expenses: normalizeExpenses(loadedExpenses),
       budget: loadedBudget,
-      todos: loadedTodos,
+      todos: normalizeTodos(loadedTodos),
       categories: loadedCategories,
       preferences: loadedPreferences,
     };
@@ -222,8 +278,22 @@ export const AppProvider = ({ children }) => {
   // Modal & Detail States
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
-  const [selectedExpense, setSelectedExpense] = useState(null);
+  const [selectedExpenseId, setSelectedExpenseId] = useState(null);
   const [prefilledDate, setPrefilledDate] = useState(null);
+
+  const selectedExpense = useMemo(
+    () => (selectedExpenseId ? expenses.find(e => e.id === selectedExpenseId) || null : null),
+    [expenses, selectedExpenseId]
+  );
+
+  const setSelectedExpense = useCallback((expenseOrId) => {
+    if (!expenseOrId) {
+      setSelectedExpenseId(null);
+      return;
+    }
+    const id = typeof expenseOrId === 'string' ? expenseOrId : expenseOrId.id;
+    setSelectedExpenseId(id || null);
+  }, []);
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -318,6 +388,14 @@ export const AppProvider = ({ children }) => {
 
   // Toast Helper with timer cleanup
   const toastTimerRef = useRef(null);
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastMessage(null);
+  }, []);
+
   const showToast = useCallback((message, type = 'success') => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToastMessage({ message, type, id: Date.now() });
@@ -328,13 +406,15 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   // Atomic Modal Openers (prevents stale editing state or unopened modals)
-  const openExpenseDetail = useCallback((expense) => {
-    if (!expense) return;
-    setSelectedExpense(expense);
+  const openExpenseDetail = useCallback((expenseOrId) => {
+    if (!expenseOrId) return;
+    const id = typeof expenseOrId === 'string' ? expenseOrId : expenseOrId.id;
+    if (!id) return;
+    setSelectedExpenseId(id);
   }, []);
 
   const openAddExpenseModal = useCallback((dateStr = null) => {
-    setSelectedExpense(null);
+    setSelectedExpenseId(null);
     setEditingExpense(null);
     setPrefilledDate(typeof dateStr === 'string' ? dateStr : null);
     setIsQuickAddExpenseOpen(true);
@@ -342,11 +422,12 @@ export const AppProvider = ({ children }) => {
 
   const openEditExpenseModal = useCallback((expense) => {
     if (!expense) return;
-    setSelectedExpense(null);
+    const latest = (expense.id && expenses.find(e => e.id === expense.id)) || expense;
+    setSelectedExpenseId(null);
     setPrefilledDate(null);
-    setEditingExpense(expense);
+    setEditingExpense(latest);
     setIsQuickAddExpenseOpen(true);
-  }, []);
+  }, [expenses]);
 
   const openAddTaskModal = useCallback((dateStr = null) => {
     setEditingTask(null);
@@ -419,12 +500,35 @@ export const AppProvider = ({ children }) => {
     return () => { try { stopNotifScheduler(); } catch { /* ignore */ } };
   }, [notifPermission, goToTodos, preferences.notifTaskReminders]);
 
+  // Dynamic Calculations (placed before notification effects that consume them)
+  const todayStr = getLocalDateStr();
+  const currentMonthStr = todayStr.substring(0, 7); // YYYY-MM
+
+  const todayExpensesTotal = expenses
+    .filter(e => e.date === todayStr)
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const monthlyExpensesTotal = expenses
+    .filter(e => e.date && e.date.startsWith(currentMonthStr))
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const totalExpensesAllTime = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+  const remainingBudget = monthlyBudget > 0 ? monthlyBudget - monthlyExpensesTotal : 0;
+  const budgetUsagePercent = monthlyBudget > 0 ? Math.min(Math.round((monthlyExpensesTotal / monthlyBudget) * 100), 100) : 0;
+  const isOverBudget = monthlyBudget > 0 && monthlyExpensesTotal > monthlyBudget;
+
+  const pendingTasksCount = todos.filter(t => !t.completed).length;
+  const completedTasksCount = todos.filter(t => t.completed).length;
+  const totalTasksCount = todos.length;
+  const taskCompletionPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+
   // Check budget limit alert
   useEffect(() => {
     if (notifPermission === 'granted' && preferences.notifBudgetLimit && monthlyBudget > 0) {
       checkBudgetAndNotify(monthlyExpensesTotal, monthlyBudget, goToExpenses);
     }
-  }, [monthlyBudget, expenses, notifPermission, preferences.notifBudgetLimit, goToExpenses]);
+  }, [monthlyBudget, monthlyExpensesTotal, notifPermission, preferences.notifBudgetLimit, goToExpenses]);
 
   const requestNotifications = async () => {
     try {
@@ -475,12 +579,13 @@ export const AppProvider = ({ children }) => {
       return false;
     }
     const item = {
-      id: `exp-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      id: generateUniqueId('exp'),
       title: newExp.title.trim(),
       amount: amountNum,
       category: newExp.category || preferences.defaultCategory || 'Food',
       paymentMethod: newExp.paymentMethod || preferences.defaultPaymentMethod || 'UPI',
       date: newExp.date || getLocalDateStr(),
+      time: typeof newExp.time === 'string' && newExp.time.trim() ? newExp.time.trim() : getLocalTimeStr(),
       notes: newExp.notes ? newExp.notes.trim() : '',
       createdAt: new Date().toISOString(),
     };
@@ -488,10 +593,11 @@ export const AppProvider = ({ children }) => {
     if (preferences.expenseConfirmation) {
       showToast(`Expense "${item.title}" added (${formatCurrency(item.amount)})`);
     }
-    return true;
+    return item;
   };
 
   const editExpense = (id, fields) => {
+    if (!id) return false;
     const amountNum = parseFloat(fields.amount);
     if (isNaN(amountNum) || amountNum <= 0) {
       showToast('Please enter a valid expense amount (> 0)', 'danger');
@@ -503,49 +609,48 @@ export const AppProvider = ({ children }) => {
       category: fields.category || 'Food',
       paymentMethod: fields.paymentMethod || 'UPI',
       date: fields.date,
+      time: fields.time !== undefined ? fields.time : undefined,
       notes: fields.notes !== undefined ? fields.notes.trim() : undefined,
     };
     setExpenses(prev => prev.map(e => e.id === id ? {
       ...e,
+      id: e.id,
       title: updatedFields.title,
       amount: updatedFields.amount,
       category: fields.category || e.category || 'Food',
       paymentMethod: fields.paymentMethod || e.paymentMethod || 'UPI',
       date: fields.date || e.date,
+      time: updatedFields.time !== undefined ? updatedFields.time : (e.time || ''),
       notes: updatedFields.notes !== undefined ? updatedFields.notes : (e.notes || ''),
+      updatedAt: new Date().toISOString(),
     } : e));
-    setSelectedExpense(prev => prev && prev.id === id ? {
-      ...prev,
-      title: updatedFields.title,
-      amount: updatedFields.amount,
-      category: fields.category || prev.category || 'Food',
-      paymentMethod: fields.paymentMethod || prev.paymentMethod || 'UPI',
-      date: fields.date || prev.date,
-      notes: updatedFields.notes !== undefined ? updatedFields.notes : (prev.notes || ''),
-    } : prev);
+    setEditingExpense(prev => prev && prev.id === id ? null : prev);
     showToast('Expense updated successfully!');
     return true;
   };
 
   const deleteExpense = (id) => {
+    if (!id) return;
     setExpenses(prev => prev.filter(e => e.id !== id));
-    setSelectedExpense(prev => prev && prev.id === id ? null : prev);
+    setSelectedExpenseId(prev => prev === id ? null : prev);
     setEditingExpense(prev => prev && prev.id === id ? null : prev);
     showToast('Expense deleted', 'info');
   };
 
   const duplicateExpense = (id) => {
+    if (!id) return null;
     const target = expenses.find(e => e.id === id);
-    if (target) {
-      const dup = {
-        ...target,
-        id: `exp-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-        title: `${target.title} (Copy)`,
-        createdAt: new Date().toISOString(),
-      };
-      setExpenses(prev => [dup, ...prev]);
-      showToast(`Duplicated "${target.title}"`);
-    }
+    if (!target) return null;
+    const dup = {
+      ...target,
+      id: generateUniqueId('exp'),
+      title: `${target.title} (Copy)`,
+      createdAt: new Date().toISOString(),
+    };
+    delete dup.updatedAt;
+    setExpenses(prev => [dup, ...prev]);
+    showToast(`Duplicated "${target.title}"`);
+    return dup;
   };
 
   // ── Custom Category Handlers ──
@@ -584,10 +689,11 @@ export const AppProvider = ({ children }) => {
       return false;
     }
     const item = {
-      id: `todo-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      id: generateUniqueId('todo'),
       title: newTodo.title.trim(),
       priority: newTodo.priority || 'Medium',
       dueDate: newTodo.dueDate || getLocalDateStr(),
+      tag: newTodo.tag ? newTodo.tag.trim() : '',
       completed: false,
       createdAt: new Date().toISOString(),
     };
@@ -606,6 +712,7 @@ export const AppProvider = ({ children }) => {
       title: fields.title.trim(),
       priority: fields.priority || 'Medium',
       dueDate: fields.dueDate || t.dueDate,
+      tag: fields.tag !== undefined ? fields.tag.trim() : (t.tag || ''),
     } : t));
     showToast('Task updated!');
     return true;
@@ -710,9 +817,9 @@ export const AppProvider = ({ children }) => {
       if (parsed.profile) setProfile(parsed.profile);
       if (parsed.preferences) setPreferences(prev => ({ ...prev, ...parsed.preferences }));
       if (Array.isArray(parsed.customCategories)) setCustomCategories(parsed.customCategories);
-      if (Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
+      if (Array.isArray(parsed.expenses)) setExpenses(normalizeExpenses(parsed.expenses));
       if (typeof parsed.monthlyBudget === 'number') setMonthlyBudget(parsed.monthlyBudget);
-      if (Array.isArray(parsed.todos)) setTodos(parsed.todos);
+      if (Array.isArray(parsed.todos)) setTodos(normalizeTodos(parsed.todos));
       showToast('Data imported successfully!', 'success');
       return true;
     } catch {
@@ -739,32 +846,11 @@ export const AppProvider = ({ children }) => {
     setTodos([]);
     setCustomCategories([]);
     setPreferences(defaultPreferences);
+    setSelectedExpenseId(null);
+    setEditingExpense(null);
     setActivePage('dashboard');
     showToast('Your user data has been reset.', 'info');
   };
-
-  // Dynamic Calculations
-  const todayStr = getLocalDateStr();
-  const currentMonthStr = todayStr.substring(0, 7); // YYYY-MM
-
-  const todayExpensesTotal = expenses
-    .filter(e => e.date === todayStr)
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-  const monthlyExpensesTotal = expenses
-    .filter(e => e.date && e.date.startsWith(currentMonthStr))
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-  const totalExpensesAllTime = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-
-  const remainingBudget = monthlyBudget > 0 ? monthlyBudget - monthlyExpensesTotal : 0;
-  const budgetUsagePercent = monthlyBudget > 0 ? Math.min(Math.round((monthlyExpensesTotal / monthlyBudget) * 100), 100) : 0;
-  const isOverBudget = monthlyBudget > 0 && monthlyExpensesTotal > monthlyBudget;
-
-  const pendingTasksCount = todos.filter(t => !t.completed).length;
-  const completedTasksCount = todos.filter(t => t.completed).length;
-  const totalTasksCount = todos.length;
-  const taskCompletionPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
   return (
     <AppContext.Provider
@@ -811,6 +897,7 @@ export const AppProvider = ({ children }) => {
 
         toastMessage,
         showToast,
+        dismissToast,
 
         // Modal triggers
         isQuickAddExpenseOpen,
@@ -818,6 +905,7 @@ export const AppProvider = ({ children }) => {
         editingExpense,
         setEditingExpense,
         selectedExpense,
+        selectedExpenseId,
         setSelectedExpense,
         prefilledDate,
         setPrefilledDate,

@@ -4,6 +4,7 @@ import {
   Search,
   Pencil,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
 
@@ -113,7 +114,15 @@ export const TodoView = () => {
     return (
       <div
         key={todo.id}
+        role="button"
+        tabIndex={0}
         onClick={() => openEditTaskModal(todo)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            openEditTaskModal(todo);
+          }
+        }}
         className="clickable-row"
         style={{
           display: 'flex',
@@ -275,6 +284,7 @@ export const TodoView = () => {
           ].map(seg => (
             <button
               key={seg.id}
+              type="button"
               onClick={() => setActiveSegment(seg.id)}
               className={`segment-btn${activeSegment === seg.id ? ' active' : ''}`}
             >
@@ -291,7 +301,7 @@ export const TodoView = () => {
               size={14}
               color="var(--text-muted)"
               strokeWidth={1.75}
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
+              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
             />
             <input
               type="text"
@@ -299,8 +309,19 @@ export const TodoView = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search tasks"
               className="form-input"
-              style={{ paddingLeft: 30, height: 34, fontSize: '13px' }}
+              style={{ paddingLeft: 30, paddingRight: searchTerm ? 28 : 12, height: 34, fontSize: '13px' }}
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="btn-icon"
+                aria-label="Clear task search"
+                style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 22, height: 22 }}
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           <select

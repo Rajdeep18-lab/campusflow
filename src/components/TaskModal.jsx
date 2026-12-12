@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 const PRIORITIES = [
   { level: 'High',   color: '#B42318' },
@@ -27,6 +28,22 @@ export const TaskModal = () => {
   const [error, setError] = useState('');
 
   const isOpen = isTaskModalOpen || Boolean(editingTask);
+  const modalRef = useRef(null);
+  const titleInputRef = useRef(null);
+
+  const handleClose = () => {
+    setIsTaskModalOpen(false);
+    setEditingTask(null);
+    setPrefilledDate?.(null);
+    setError('');
+  };
+
+  useDialogA11y({
+    isOpen,
+    onClose: handleClose,
+    containerRef: modalRef,
+    initialFocusRef: titleInputRef,
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -44,28 +61,7 @@ export const TaskModal = () => {
     setError('');
   }, [editingTask, isOpen, prefilledDate]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setIsTaskModalOpen(false);
-        setEditingTask(null);
-        setPrefilledDate?.(null);
-        setError('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, setIsTaskModalOpen, setEditingTask, setPrefilledDate]);
-
   if (!isOpen) return null;
-
-  const handleClose = () => {
-    setIsTaskModalOpen(false);
-    setEditingTask(null);
-    setPrefilledDate?.(null);
-    setError('');
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -89,13 +85,13 @@ export const TaskModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-card" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+      <div ref={modalRef} tabIndex={-1} className="modal-card" onClick={e => e.stopPropagation()}>
         {/* Mobile grab handle (< 640px) */}
         <div className="modal-grab-handle block sm:hidden" />
 
         <div className="modal-header">
-          <span className="modal-title">
+          <span id="task-modal-title" className="modal-title">
             {editingTask ? 'Edit task' : 'Add task'}
           </span>
           <button
@@ -116,6 +112,7 @@ export const TaskModal = () => {
             <div className="form-group">
               <label className="form-label">Title</label>
               <input
+                ref={titleInputRef}
                 type="text"
                 value={title}
                 onChange={e => { setTitle(e.target.value); setError(''); }}
@@ -168,6 +165,7 @@ export const TaskModal = () => {
             <div className="form-group">
               <label className="form-label">Subject / Tag (optional)</label>
               <input
+                ref={titleInputRef}
                 type="text"
                 value={tag}
                 onChange={e => setTag(e.target.value)}

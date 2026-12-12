@@ -3,6 +3,13 @@ import { Plus } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
 
+const getTimestampMs = (val) => {
+  if (typeof val === 'number') return val;
+  if (!val) return 0;
+  const ms = Date.parse(val);
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
 export const DashboardView = () => {
   const {
     getGreeting,
@@ -16,6 +23,7 @@ export const DashboardView = () => {
     openExpenseDetail,
     openAddTaskModal,
     openEditTaskModal,
+    setIsBudgetModalOpen,
     setActivePage,
     toggleTodoCompleted,
     formatCurrency,
@@ -90,7 +98,7 @@ export const DashboardView = () => {
 
   // Recent transactions (up to 4)
   const recentTransactions = [...expenses]
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt))
     .slice(0, 4);
 
   // Today's priorities
@@ -169,7 +177,19 @@ export const DashboardView = () => {
       {/* ── Summary Strip (4 cells in 1 container) ── */}
       <div className="summary-strip">
         {/* Cell 1: Spent today */}
-        <div className="summary-cell">
+        <div
+          className="summary-cell summary-cell-interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActivePage('expenses')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActivePage('expenses');
+            }
+          }}
+          title="View all expenses"
+        >
           <div className="summary-label">Spent today</div>
           <div className="summary-number num">
             {formatCurrency(todayExpensesTotal)}
@@ -180,7 +200,19 @@ export const DashboardView = () => {
         </div>
 
         {/* Cell 2: Budget remaining */}
-        <div className="summary-cell">
+        <div
+          className="summary-cell summary-cell-interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => setIsBudgetModalOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setIsBudgetModalOpen(true);
+            }
+          }}
+          title="Update monthly budget"
+        >
           <div className="summary-label">Budget remaining</div>
           <div className="summary-number num">
             {remainingBudget > 0 ? formatCurrency(remainingBudget) : (monthlyBudget > 0 ? formatCurrency(0) : '—')}
@@ -206,12 +238,24 @@ export const DashboardView = () => {
           <div className="summary-hint">
             {monthlyBudget > 0
               ? `${formatCurrency(monthSpent)} of ${formatCurrency(monthlyBudget)} used`
-              : 'Set monthly budget in Settings'}
+              : 'Click to set monthly budget'}
           </div>
         </div>
 
         {/* Cell 3: Pending tasks */}
-        <div className="summary-cell">
+        <div
+          className="summary-cell summary-cell-interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => setActivePage('todos')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActivePage('todos');
+            }
+          }}
+          title="View all tasks"
+        >
           <div className="summary-label">Pending tasks</div>
           <div className="summary-number">
             {pendingTodos.length}
@@ -222,7 +266,20 @@ export const DashboardView = () => {
         </div>
 
         {/* Cell 4: Next deadline */}
-        <div className="summary-cell">
+        <div
+          className="summary-cell summary-cell-interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => (nextTask ? openEditTaskModal(nextTask) : setActivePage('todos'))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              if (nextTask) openEditTaskModal(nextTask);
+              else setActivePage('todos');
+            }
+          }}
+          title={nextTask ? `Edit "${nextTask.title}"` : 'Go to tasks'}
+        >
           <div className="summary-label">Next deadline</div>
           <div style={{
             fontSize: '15px',
@@ -320,6 +377,7 @@ export const DashboardView = () => {
             <div className="card-header">
               <span className="card-title">Recent transactions</span>
               <button
+                type="button"
                 onClick={() => setActivePage('expenses')}
                 className="card-action-link"
                 style={{ background: 'none', border: 'none', padding: 0 }}
@@ -399,6 +457,7 @@ export const DashboardView = () => {
             <div className="card-header">
               <span className="card-title">Today's priorities</span>
               <button
+                type="button"
                 onClick={() => setActivePage('todos')}
                 className="card-action-link"
                 style={{ background: 'none', border: 'none', padding: 0 }}
@@ -424,7 +483,15 @@ export const DashboardView = () => {
                   return (
                     <div
                       key={todo.id || idx}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openEditTaskModal(todo)}
+                      onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          openEditTaskModal(todo);
+                        }
+                      }}
                       className="clickable-row"
                       style={{
                         display: 'flex',
@@ -489,6 +556,7 @@ export const DashboardView = () => {
             <div className="card-header">
               <span className="card-title">Upcoming deadlines</span>
               <button
+                type="button"
                 onClick={() => setActivePage('calendar')}
                 className="card-action-link"
                 style={{ background: 'none', border: 'none', padding: 0 }}
@@ -512,7 +580,15 @@ export const DashboardView = () => {
                   return (
                     <div
                       key={task.id || idx}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openEditTaskModal(task)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openEditTaskModal(task);
+                        }
+                      }}
                       className="clickable-row"
                       style={{
                         display: 'flex',

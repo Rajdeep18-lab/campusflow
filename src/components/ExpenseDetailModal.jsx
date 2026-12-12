@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   X,
   Calendar,
@@ -8,85 +8,195 @@ import {
   Trash2,
   Clock,
   Tag,
+  Copy,
+  PieChart,
+  AlertTriangle,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import { getCategoryColor, getCategoryIcon } from '../utils/categoryColors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+
+const formatDisplayTime = (timeStr, createdAt) => {
+  let raw = typeof timeStr === 'string' && timeStr.trim() ? timeStr.trim() : '';
+
+  if (!raw && createdAt) {
+    const parsed = new Date(createdAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      const h = String(parsed.getHours()).padStart(2, '0');
+      const m = String(parsed.getMinutes()).padStart(2, '0');
+      raw = `${h}:${m}`;
+    }
+  }
+
+  if (!raw) return 'Not specified';
+
+  const parts = raw.split(':');
+  if (parts.length >= 2) {
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (!Number.isNaN(h) && !Number.isNaN(m)) {
+      const period = h >= 12 ? 'PM' : 'AM';
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+  }
+  return raw;
+};
 
 export const ExpenseDetailModal = () => {
   const {
     selectedExpense,
     setSelectedExpense,
     openEditExpenseModal,
+    duplicateExpense,
     deleteExpense,
+    setIsBudgetModalOpen,
+    expenses,
+    monthlyBudget,
     formatCurrency,
     formatDate,
     customCategories,
     theme,
   } = useApp();
 
-  // Close on Escape
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const drawerRef = useRef(null);
+  const closeBtnRef = useRef(null);
+
+  // Reset confirmation state whenever selected expense changes or closes
   useEffect(() => {
-    if (!selectedExpense) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setSelectedExpense(null);
-      }
+    setIsConfirmingDelete(false);
+  }, [selectedExpense?.id]);
+
+  const handleClose = () => {
+    setIsConfirmingDelete(false);
+    setSelectedExpense(null);
+  };
+
+  const handleEscapeOrClose = () => {
+    if (isConfirmingDelete) {
+      setIsConfirmingDelete(false);
+      return;
+    }
+    handleClose();
+  };
+
+  useDialogA11y({
+    isOpen: Boolean(selectedExpense),
+    onClose: handleEscapeOrClose,
+    containerRef: drawerRef,
+    initialFocusRef: closeBtnRef,
+  });
+
+  // Compute budget impact for the expense's month
+  const budgetImpact = useMemo(() => {
+    if (!selectedExpense) return null;
+    const expAmount = Number(selectedExpense.amount || 0);
+    const expDate = selectedExpense.date || getLocalDateStr();
+    const monthPrefix = expDate.substring(0, 7);
+    const monthLabel = /^\d{4}-\d{2}$/.test(monthPrefix)
+      ? new Date(`${monthPrefix}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+      : 'this month';
+
+    const monthTotal = expenses
+      .filter(e => e.date && e.date.startsWith(monthPrefix))
+      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+    const shareOfMonthPct = monthTotal > 0 ? Math.round((expAmount / monthTotal) * 1000) / 10 : 0;
+
+    if (monthlyBudget > 0) {
+      const shareOfBudgetPct = Math.round((expAmount / monthlyBudget) * 1000) / 10;
+      const monthUsedPct = Math.min(Math.round((monthTotal / monthlyBudget) * 100), 100);
+      const otherSpendPct = Math.min(Math.max(((monthTotal - expAmount) / monthlyBudget) * 100, 0), 100);
+      const thisSlicePct = Math.min(Math.max(monthUsedPct - otherSpendPct, 0), 100 - otherSpendPct);
+      const remaining = monthlyBudget - monthTotal;
+
+      return {
+        hasBudget: true,
+        monthLabel,
+        monthTotal,
+        shareOfMonthPct,
+        shareOfBudgetPct,
+        otherSpendPct,
+        thisSlicePct,
+        remaining,
+        isOver: remaining < 0,
+      };
+    }
+
+    return {
+      hasBudget: false,
+      monthLabel,
+      monthTotal,
+      shareOfMonthPct,
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedExpense, setSelectedExpense]);
+  }, [selectedExpense, expenses, monthlyBudget]);
 
   if (!selectedExpense) return null;
 
-  const handleClose = () => setSelectedExpense(null);
-
   const handleEdit = () => {
+    setIsConfirmingDelete(false);
     openEditExpenseModal(selectedExpense);
   };
 
-  const handleDelete = () => {
-    deleteExpense(selectedExpense.id);
-    setSelectedExpense(null);
+  const handleDuplicate = () => {
+    const dup = duplicateExpense(selectedExpense.id);
+    if (dup) {
+      handleClose();
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    const idToDelete = selectedExpense.id;
+    setIsConfirmingDelete(false);
+    deleteExpense(idToDelete);
   };
 
   const catColor = getCategoryColor(selectedExpense.category, theme, customCategories);
   const CatIcon = getCategoryIcon(selectedExpense.category, customCategories);
 
-  const formattedFullDate = selectedExpense.date
-    ? `${formatDate(selectedExpense.date)} (${new Date(selectedExpense.date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long' })})`
-    : 'No date';
+  const formattedFullDate = (() => {
+    if (!selectedExpense.date) return 'No date';
+    const parsed = new Date(`${selectedExpense.date}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return selectedExpense.date;
+    const weekday = parsed.toLocaleDateString('en-IN', { weekday: 'long' });
+    return `${formatDate(selectedExpense.date)} (${weekday})`;
+  })();
 
-  const recordedAt = selectedExpense.createdAt
-    ? new Date(selectedExpense.createdAt).toLocaleString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : null;
+  const formattedTime = formatDisplayTime(selectedExpense.time, selectedExpense.createdAt);
+
+  const recordedAt = (() => {
+    if (!selectedExpense.createdAt) return null;
+    const parsed = new Date(selectedExpense.createdAt);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return parsed.toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  })();
 
   return (
     <div
-      className="modal-overlay"
+      className="drawer-overlay"
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="expense-detail-title"
     >
       <div
-        className="modal-card"
+        ref={drawerRef}
+        tabIndex={-1}
+        className="expense-drawer"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-        }}
       >
         {/* Mobile grab handle */}
         <div className="modal-grab-handle" />
 
         {/* Header */}
-        <div className="modal-header">
+        <div className="modal-header" style={{ flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <div
               style={{
@@ -112,12 +222,13 @@ export const ExpenseDetailModal = () => {
                 Expense Details
               </h2>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-                Transaction summary & actions
+                Transaction ledger & actions
               </p>
             </div>
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={handleClose}
             className="btn-icon"
@@ -128,8 +239,16 @@ export const ExpenseDetailModal = () => {
           </button>
         </div>
 
-        {/* Body */}
-        <div className="modal-body" style={{ gap: 14 }}>
+        {/* Scrollable Body */}
+        <div
+          className="modal-body"
+          style={{
+            gap: 14,
+            flex: 1,
+            maxHeight: 'none',
+            overflowY: 'auto',
+          }}
+        >
           {/* Hero Amount & Title Card */}
           <div
             style={{
@@ -166,7 +285,7 @@ export const ExpenseDetailModal = () => {
             </div>
 
             <div
-              className="num"
+              className="num tnum"
               style={{
                 fontSize: '1.75rem',
                 fontWeight: 700,
@@ -209,8 +328,19 @@ export const ExpenseDetailModal = () => {
                 <Calendar size={14} strokeWidth={1.75} />
                 <span>Date</span>
               </div>
-              <span className="num" style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', textAlign: 'right' }}>
+              <span className="num tnum" style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', textAlign: 'right' }}>
                 {formattedFullDate}
+              </span>
+            </div>
+
+            {/* Time */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 14px', borderBottom: '1px solid var(--border-subtle)', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
+                <Clock size={14} strokeWidth={1.75} />
+                <span>Time</span>
+              </div>
+              <span className="num tnum" style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', textAlign: 'right' }}>
+                {formattedTime}
               </span>
             </div>
 
@@ -242,7 +372,7 @@ export const ExpenseDetailModal = () => {
                   <Clock size={14} strokeWidth={1.75} />
                   <span>Recorded</span>
                 </div>
-                <span className="num" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'right' }}>
+                <span className="num tnum" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textAlign: 'right' }}>
                   {recordedAt}
                 </span>
               </div>
@@ -275,38 +405,217 @@ export const ExpenseDetailModal = () => {
               {selectedExpense.notes || 'No additional notes added for this expense.'}
             </p>
           </div>
+
+          {/* Budget Impact Card */}
+          {budgetImpact && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-control)',
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)' }}>
+                  <PieChart size={13} strokeWidth={1.75} />
+                  <span>Budget Impact</span>
+                </div>
+                {budgetImpact.hasBudget ? (
+                  <span
+                    style={{
+                      fontSize: '0.6875rem',
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-pill)',
+                      background: budgetImpact.isOver ? 'rgba(180, 35, 24, 0.1)' : 'var(--accent-subtle)',
+                      color: budgetImpact.isOver ? 'var(--danger)' : 'var(--accent)',
+                    }}
+                  >
+                    {budgetImpact.isOver ? 'Over budget' : 'Within budget'}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClose();
+                      setIsBudgetModalOpen(true);
+                    }}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      padding: 0,
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: 'var(--accent)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Set budget
+                  </button>
+                )}
+              </div>
+
+              {budgetImpact.hasBudget ? (
+                <>
+                  {/* Stacked Progress Bar: prior month spend + this expense slice */}
+                  <div
+                    style={{
+                      width: '100%',
+                      height: 6,
+                      borderRadius: 3,
+                      background: 'var(--surface-2)',
+                      overflow: 'hidden',
+                      display: 'flex',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${budgetImpact.otherSpendPct}%`,
+                        height: '100%',
+                        background: 'var(--chart-bar-muted)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        width: `${budgetImpact.thisSlicePct}%`,
+                        height: '100%',
+                        background: budgetImpact.isOver ? 'var(--danger)' : catColor,
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <div style={{ padding: '8px 10px', borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}>
+                      <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)' }}>Of monthly budget</div>
+                      <div className="num tnum" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
+                        {budgetImpact.shareOfBudgetPct}%
+                      </div>
+                    </div>
+                    <div style={{ padding: '8px 10px', borderRadius: 6, background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}>
+                      <div style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)' }}>
+                        {budgetImpact.isOver ? 'Budget exceeded by' : 'Budget remaining'}
+                      </div>
+                      <div
+                        className="num tnum"
+                        style={{
+                          fontSize: '0.875rem',
+                          fontWeight: 600,
+                          color: budgetImpact.isOver ? 'var(--danger)' : 'var(--text-primary)',
+                          marginTop: 2,
+                        }}
+                      >
+                        {formatCurrency(Math.abs(budgetImpact.remaining))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    Accounts for <strong style={{ color: 'var(--text-primary)' }}>{budgetImpact.shareOfMonthPct}%</strong> of your {formatCurrency(budgetImpact.monthTotal)} spent in {budgetImpact.monthLabel}.
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                  This expense accounts for <strong style={{ color: 'var(--text-primary)' }}>{budgetImpact.shareOfMonthPct}%</strong> of your {formatCurrency(budgetImpact.monthTotal)} spent in {budgetImpact.monthLabel}. Set a monthly budget to track remaining margin.
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Footer Actions */}
-        <div className="modal-footer" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="btn btn-danger btn-modal"
-            style={{ gap: 6 }}
-          >
-            <Trash2 size={14} strokeWidth={1.9} />
-            <span>Delete</span>
-          </button>
+        {/* Sticky Footer Actions */}
+        <div
+          className="modal-footer"
+          style={{
+            flexShrink: 0,
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: 10,
+            background: 'var(--surface)',
+          }}
+        >
+          {isConfirmingDelete ? (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                padding: '10px 12px',
+                borderRadius: 'var(--radius-control)',
+                background: 'rgba(180, 35, 24, 0.08)',
+                border: '1px solid rgba(180, 35, 24, 0.3)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.8125rem', fontWeight: 500, color: 'var(--danger)' }}>
+                <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                <span>Delete "{selectedExpense.title}"? This cannot be undone.</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(false)}
+                  className="btn btn-secondary btn-modal"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="btn btn-danger-solid btn-modal"
+                  style={{ gap: 6 }}
+                >
+                  <Trash2 size={14} strokeWidth={1.9} />
+                  <span>Confirm Delete</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingDelete(true)}
+                  className="btn btn-danger btn-modal"
+                  style={{ gap: 6, padding: '0 12px' }}
+                >
+                  <Trash2 size={14} strokeWidth={1.9} />
+                  <span>Delete</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDuplicate}
+                  className="btn btn-secondary btn-modal"
+                  style={{ gap: 6, padding: '0 12px' }}
+                >
+                  <Copy size={14} strokeWidth={1.9} />
+                  <span>Duplicate</span>
+                </button>
+              </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn btn-secondary btn-modal"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleEdit}
-              className="btn btn-primary btn-modal"
-              style={{ gap: 6 }}
-            >
-              <Pencil size={14} strokeWidth={1.9} />
-              <span>Edit</span>
-            </button>
-          </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="btn btn-secondary btn-modal"
+                  style={{ padding: '0 12px' }}
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={handleEdit}
+                  className="btn btn-primary btn-modal"
+                  style={{ gap: 6 }}
+                >
+                  <Pencil size={14} strokeWidth={1.9} />
+                  <span>Edit</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -39,6 +39,7 @@ export const BottomNav = () => {
         return (
           <button
             key={id}
+            type="button"
             onClick={() => handleTabClick(id)}
             className={`bottom-nav-tab${isActive ? ' active' : ''}`}
             aria-current={isActive ? 'page' : undefined}

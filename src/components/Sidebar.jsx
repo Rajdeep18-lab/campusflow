@@ -37,7 +37,19 @@ export const Sidebar = ({ closeMobileSidebar }) => {
   return (
     <aside className="app-sidebar" aria-label="Main navigation">
       {/* Brand Logo */}
-      <div className="sidebar-logo" onClick={() => handleNav('dashboard')} style={{ cursor: 'pointer' }}>
+      <div
+        className="sidebar-logo"
+        role="button"
+        tabIndex={0}
+        onClick={() => handleNav('dashboard')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleNav('dashboard');
+          }
+        }}
+        style={{ cursor: 'pointer' }}
+      >
         <div className="sidebar-logo-icon">
           C
         </div>
@@ -51,6 +63,7 @@ export const Sidebar = ({ closeMobileSidebar }) => {
           return (
             <button
               key={id}
+              type="button"
               onClick={() => handleNav(id)}
               className={`nav-item${isActive ? ' active' : ''}`}
               aria-current={isActive ? 'page' : undefined}

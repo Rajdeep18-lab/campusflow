@@ -18,6 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { CATEGORIES, PAYMENT_METHODS } from '../utils/categoryColors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const SettingsView = () => {
   const {
@@ -43,6 +44,10 @@ export const SettingsView = () => {
   } = useAuth();
 
   const fileInputRef = useRef(null);
+  const clearModalRef = useRef(null);
+  const clearInputRef = useRef(null);
+  const deleteAccountModalRef = useRef(null);
+  const deleteAccountInputRef = useRef(null);
 
   // Clear data modal state
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
@@ -53,6 +58,20 @@ export const SettingsView = () => {
   const [deleteAccountText, setDeleteAccountText] = useState('');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState('');
+
+  useDialogA11y({
+    isOpen: isClearModalOpen,
+    onClose: () => setIsClearModalOpen(false),
+    containerRef: clearModalRef,
+    initialFocusRef: clearInputRef,
+  });
+
+  useDialogA11y({
+    isOpen: isDeleteAccountModalOpen,
+    onClose: () => setIsDeleteAccountModalOpen(false),
+    containerRef: deleteAccountModalRef,
+    initialFocusRef: deleteAccountInputRef,
+  });
 
   // Reset password state
   const [isSendingReset, setIsSendingReset] = useState(false);
@@ -190,6 +209,7 @@ export const SettingsView = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => setActivePage('profile')}
           className="btn btn-secondary"
           style={{
@@ -488,6 +508,7 @@ export const SettingsView = () => {
           </div>
           {notifPermission !== 'granted' && (
             <button
+              type="button"
               onClick={requestNotifications}
               className="btn btn-secondary"
               style={{ height: 30, padding: '0 12px', fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent)' }}
@@ -789,8 +810,10 @@ export const SettingsView = () => {
 
       {/* ── Clear All Data Confirmation Modal ── */}
       {isClearModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsClearModalOpen(false)}>
+        <div className="modal-overlay" onClick={() => setIsClearModalOpen(false)} role="dialog" aria-modal="true" aria-labelledby="clear-data-title">
           <div
+            ref={clearModalRef}
+            tabIndex={-1}
             className="modal-card modal-card-compact"
             style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
@@ -810,13 +833,15 @@ export const SettingsView = () => {
                 }}>
                   <AlertTriangle size={16} />
                 </div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                <h3 id="clear-data-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                   Clear All Data?
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsClearModalOpen(false)}
                 className="btn-icon"
+                aria-label="Close"
                 style={{ width: 28, height: 28, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
               >
                 <X size={18} />
@@ -832,6 +857,7 @@ export const SettingsView = () => {
                 Type <strong style={{ color: 'var(--danger)' }}>DELETE</strong> to confirm
               </label>
               <input
+                ref={clearInputRef}
                 type="text"
                 value={deleteConfirmationText}
                 onChange={e => setDeleteConfirmationText(e.target.value)}
@@ -886,8 +912,10 @@ export const SettingsView = () => {
 
       {/* ── Delete Account Confirmation Modal ── */}
       {isDeleteAccountModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsDeleteAccountModalOpen(false)}>
+        <div className="modal-overlay" onClick={() => setIsDeleteAccountModalOpen(false)} role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
           <div
+            ref={deleteAccountModalRef}
+            tabIndex={-1}
             className="modal-card modal-card-compact"
             style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
@@ -907,13 +935,15 @@ export const SettingsView = () => {
                 }}>
                   <AlertTriangle size={16} />
                 </div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--danger)', margin: 0 }}>
+                <h3 id="delete-account-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--danger)', margin: 0 }}>
                   Delete Account?
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsDeleteAccountModalOpen(false)}
                 className="btn-icon"
+                aria-label="Close"
                 style={{ width: 28, height: 28, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
               >
                 <X size={18} />
@@ -935,6 +965,7 @@ export const SettingsView = () => {
                 Type <strong style={{ color: 'var(--danger)' }}>DELETE MY ACCOUNT</strong> to confirm
               </label>
               <input
+                ref={deleteAccountInputRef}
                 type="text"
                 value={deleteAccountText}
                 onChange={e => setDeleteAccountText(e.target.value)}

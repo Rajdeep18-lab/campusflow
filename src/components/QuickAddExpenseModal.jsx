@@ -5,7 +5,7 @@ import {
   Tag,
   Check,
 } from 'lucide-react';
-import { useApp, getLocalDateStr } from '../context/AppContext';
+import { useApp, getLocalDateStr, getLocalTimeStr } from '../context/AppContext';
 import {
   CATEGORIES,
   PAYMENT_METHODS,
@@ -13,7 +13,16 @@ import {
   CUSTOM_CATEGORY_COLORS,
   getCategoryColor,
   getCategoryIcon,
+  normalizeCategoryName,
 } from '../utils/categoryColors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+
+const extractTimeFromISO = (isoStr) => {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return getLocalTimeStr(d);
+};
 
 export const QuickAddExpenseModal = () => {
   const {
@@ -40,6 +49,7 @@ export const QuickAddExpenseModal = () => {
   const [category, setCategory] = useState('Food');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [date, setDate] = useState(getLocalDateStr());
+  const [time, setTime] = useState(getLocalTimeStr());
   const [notes, setNotes] = useState('');
 
   // Custom Category creation sub-flow
@@ -52,49 +62,8 @@ export const QuickAddExpenseModal = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState('');
 
+  const modalRef = useRef(null);
   const amountInputRef = useRef(null);
-
-  // Populate fields on open or edit
-  useEffect(() => {
-    if (isOpen) {
-      if (editingExpense) {
-        setTitle(editingExpense.title || '');
-        setAmount(editingExpense.amount ? String(editingExpense.amount) : '');
-        setCategory(editingExpense.category || 'Food');
-        setPaymentMethod(editingExpense.paymentMethod || 'UPI');
-        setDate(editingExpense.date || getLocalDateStr());
-        setNotes(editingExpense.notes || '');
-      } else {
-        setTitle('');
-        setAmount('');
-        setCategory(preferences?.defaultCategory || 'Food');
-        setPaymentMethod(preferences?.defaultPaymentMethod || 'UPI');
-        setDate(prefilledDate || getLocalDateStr());
-        setNotes('');
-      }
-      setShowAddCustom(false);
-      setValidationError('');
-      setTimeout(() => amountInputRef.current?.focus(), 80);
-    }
-  }, [isOpen, editingExpense, prefilledDate, preferences]);
-
-  // Close on Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setIsQuickAddExpenseOpen(false);
-        setEditingExpense(null);
-        setPrefilledDate?.(null);
-        setShowAddCustom(false);
-        setValidationError('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, setIsQuickAddExpenseOpen, setEditingExpense, setPrefilledDate]);
-
-  if (!isOpen) return null;
 
   const handleClose = () => {
     setIsQuickAddExpenseOpen(false);
@@ -103,6 +72,41 @@ export const QuickAddExpenseModal = () => {
     setShowAddCustom(false);
     setValidationError('');
   };
+
+  useDialogA11y({
+    isOpen,
+    onClose: handleClose,
+    containerRef: modalRef,
+    initialFocusRef: amountInputRef,
+  });
+
+  // Populate fields on open or edit
+  useEffect(() => {
+    if (isOpen) {
+      if (editingExpense) {
+        setTitle(editingExpense.title || '');
+        setAmount(editingExpense.amount ? String(editingExpense.amount) : '');
+        setCategory(normalizeCategoryName(editingExpense.category || 'Food'));
+        setPaymentMethod(editingExpense.paymentMethod || 'UPI');
+        setDate(editingExpense.date || getLocalDateStr());
+        setTime(editingExpense.time || extractTimeFromISO(editingExpense.createdAt) || getLocalTimeStr());
+        setNotes(editingExpense.notes || '');
+      } else {
+        setTitle('');
+        setAmount('');
+        setCategory(preferences?.defaultCategory || 'Food');
+        setPaymentMethod(preferences?.defaultPaymentMethod || 'UPI');
+        setDate(prefilledDate || getLocalDateStr());
+        setTime(getLocalTimeStr());
+        setNotes('');
+      }
+      setShowAddCustom(false);
+      setValidationError('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingExpense?.id, prefilledDate]);
+
+  if (!isOpen) return null;
 
   const handleCreateCustomCategory = (e) => {
     e.preventDefault();
@@ -149,6 +153,7 @@ export const QuickAddExpenseModal = () => {
             category,
             paymentMethod,
             date,
+            time,
             notes: notes.trim(),
           })
         : addExpense({
@@ -157,6 +162,7 @@ export const QuickAddExpenseModal = () => {
             category,
             paymentMethod,
             date,
+            time,
             notes: notes.trim(),
           });
       if (success !== false) handleClose();
@@ -182,8 +188,10 @@ export const QuickAddExpenseModal = () => {
   ];
 
   return (
-    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="quick-expense-modal-title">
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="modal-card modal-card-wide"
         style={{
           display: 'flex',
@@ -204,7 +212,7 @@ export const QuickAddExpenseModal = () => {
           justifyContent: 'space-between',
         }}>
           <div>
-            <h2 style={{ fontSize: '1.0625rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
+            <h2 id="quick-expense-modal-title" style={{ fontSize: '1.0625rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
               {isEdit ? 'Edit Expense' : 'Add Expense'}
             </h2>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
@@ -212,6 +220,7 @@ export const QuickAddExpenseModal = () => {
             </p>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             className="btn-icon"
             aria-label="Close"
@@ -502,7 +511,7 @@ export const QuickAddExpenseModal = () => {
             </div>
           </div>
 
-          {/* Date & Payment Method row */}
+          {/* Date, Time & Payment Method row */}
           <div className="modal-two-col">
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
@@ -530,11 +539,12 @@ export const QuickAddExpenseModal = () => {
 
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Payment Method
+                Time
               </label>
-              <select
-                value={paymentMethod}
-                onChange={e => setPaymentMethod(e.target.value)}
+              <input
+                type="time"
+                value={time}
+                onChange={e => setTime(e.target.value)}
                 style={{
                   width: '100%',
                   height: 38,
@@ -545,15 +555,37 @@ export const QuickAddExpenseModal = () => {
                   color: 'var(--text-primary)',
                   fontSize: '0.8125rem',
                   outline: 'none',
-                  cursor: 'pointer',
                   boxSizing: 'border-box',
                 }}
-              >
-                {PAYMENT_METHODS.map(pm => (
-                  <option key={pm.id} value={pm.id}>{pm.label}</option>
-                ))}
-              </select>
+              />
             </div>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
+              Payment Method
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={e => setPaymentMethod(e.target.value)}
+              style={{
+                width: '100%',
+                height: 38,
+                padding: '0 10px',
+                borderRadius: 'var(--radius-control)',
+                border: '1px solid var(--border)',
+                background: 'var(--bg-canvas)',
+                color: 'var(--text-primary)',
+                fontSize: '0.8125rem',
+                outline: 'none',
+                cursor: 'pointer',
+                boxSizing: 'border-box',
+              }}
+            >
+              {PAYMENT_METHODS.map(pm => (
+                <option key={pm.id} value={pm.id}>{pm.label}</option>
+              ))}
+            </select>
           </div>
 
           {/* Optional Notes */}

@@ -54,20 +54,9 @@ export const PWAInstallBanner = () => {
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        bottom: 74,
-        left: 12,
-        right: 12,
-        zIndex: 9999,
-        borderRadius: 'var(--radius-card)',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        padding: '12px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-      }}
+      className="pwa-install-banner"
+      role="region"
+      aria-label="Install CampusFlow"
     >
       <div style={{
         width: 36,
@@ -93,6 +82,7 @@ export const PWAInstallBanner = () => {
       </div>
 
       <button
+        type="button"
         onClick={handleInstall}
         disabled={installing}
         className="btn btn-primary"
@@ -115,6 +105,7 @@ export const PWAInstallBanner = () => {
       </button>
 
       <button
+        type="button"
         onClick={handleDismiss}
         aria-label="Dismiss"
         style={{

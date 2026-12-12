@@ -1,12 +1,22 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Plus,
   Search,
   Pencil,
   Trash2,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
 import { CATEGORIES, getCategoryColor } from '../utils/categoryColors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+
+const getTimestampMs = (val) => {
+  if (typeof val === 'number') return val;
+  if (!val) return 0;
+  const ms = Date.parse(val);
+  return Number.isNaN(ms) ? 0 : ms;
+};
 
 export const ExpenseView = () => {
   const {
@@ -38,7 +48,17 @@ export const ExpenseView = () => {
   const [selectedCat, setSelectedCat] = useState('All');
   const [sortOrder, setSortOrder] = useState('newest'); // 'newest' | 'oldest' | 'highest' | 'lowest'
   const [currentPage, setCurrentPage] = useState(1);
+  const [expenseToDelete, setExpenseToDelete] = useState(null);
+  const deleteModalRef = useRef(null);
+  const cancelDeleteBtnRef = useRef(null);
   const pageSize = 8;
+
+  useDialogA11y({
+    isOpen: Boolean(expenseToDelete),
+    onClose: () => setExpenseToDelete(null),
+    containerRef: deleteModalRef,
+    initialFocusRef: cancelDeleteBtnRef,
+  });
 
   // Month stats
   const monthExpenses = expenses.filter(e => e.date && e.date.startsWith(currentMonthPrefix));
@@ -71,8 +91,8 @@ export const ExpenseView = () => {
         return matchesSearch && matchesCategory;
       })
       .sort((a, b) => {
-        if (sortOrder === 'newest') return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0);
-        if (sortOrder === 'oldest') return (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0);
+        if (sortOrder === 'newest') return (b.date || '').localeCompare(a.date || '') || getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
+        if (sortOrder === 'oldest') return (a.date || '').localeCompare(b.date || '') || getTimestampMs(a.createdAt) - getTimestampMs(b.createdAt);
         if (sortOrder === 'highest') return Number(b.amount || 0) - Number(a.amount || 0);
         if (sortOrder === 'lowest') return Number(a.amount || 0) - Number(b.amount || 0);
         return 0;
@@ -124,6 +144,7 @@ export const ExpenseView = () => {
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button
+            type="button"
             onClick={() => setIsBudgetModalOpen(true)}
             className="btn btn-secondary"
             style={{ height: 34, padding: '0 12px', fontSize: '0.8125rem' }}
@@ -167,7 +188,19 @@ export const ExpenseView = () => {
         </div>
 
         {/* Cell 3: Budget remaining */}
-        <div className="summary-cell">
+        <div
+          className="summary-cell summary-cell-interactive"
+          role="button"
+          tabIndex={0}
+          onClick={() => setIsBudgetModalOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setIsBudgetModalOpen(true);
+            }
+          }}
+          title="Click to set or edit monthly budget"
+        >
           <div className="summary-label">Budget remaining</div>
           <div className="summary-number num">
             {monthlyBudget > 0 ? formatCurrency(remainingBudget) : '—'}
@@ -221,7 +254,7 @@ export const ExpenseView = () => {
               size={14}
               color="var(--text-secondary)"
               strokeWidth={1.75}
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
+              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
             />
             <input
               type="text"
@@ -229,8 +262,19 @@ export const ExpenseView = () => {
               onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
               placeholder="Search expenses, payment..."
               className="form-input"
-              style={{ paddingLeft: 30, height: 34, fontSize: '0.8125rem', width: '100%' }}
+              style={{ paddingLeft: 30, paddingRight: searchTerm ? 28 : 12, height: 34, fontSize: '0.8125rem', width: '100%' }}
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => { setSearchTerm(''); setCurrentPage(1); }}
+                className="btn-icon"
+                aria-label="Clear search"
+                style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 22, height: 22 }}
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
 
           {/* Category Chips with 8px colored squares */}
@@ -243,6 +287,7 @@ export const ExpenseView = () => {
             maxWidth: '100%',
           }}>
             <button
+              type="button"
               onClick={() => { setSelectedCat('All'); setCurrentPage(1); }}
               className={`chip${selectedCat === 'All' ? ' active' : ''}`}
             >
@@ -254,6 +299,7 @@ export const ExpenseView = () => {
               return (
                 <button
                   key={cat.id || cat.label}
+                  type="button"
                   onClick={() => { setSelectedCat(cat.label); setCurrentPage(1); }}
                   className={`chip${isActive ? ' active' : ''}`}
                 >
@@ -311,6 +357,13 @@ export const ExpenseView = () => {
                       key={exp.id}
                       onClick={() => openExpenseDetail(exp)}
                       className="clickable-row"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          openExpenseDetail(exp);
+                        }
+                      }}
                       title="Click to view expense details"
                     >
                       <td style={{ fontWeight: 500 }}>
@@ -379,7 +432,7 @@ export const ExpenseView = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              deleteExpense(exp.id);
+                              setExpenseToDelete(exp);
                             }}
                             className="btn-icon"
                             title="Delete expense"
@@ -522,7 +575,7 @@ export const ExpenseView = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              deleteExpense(exp.id);
+                              setExpenseToDelete(exp);
                             }}
                             className="btn-icon"
                             style={{ width: 32, height: 32 }}
@@ -581,6 +634,85 @@ export const ExpenseView = () => {
         <Plus size={16} strokeWidth={2} />
         <span>Add expense</span>
       </button>
+
+      {/* Delete Confirmation Modal */}
+      {expenseToDelete && (
+        <div
+          className="modal-overlay"
+          onClick={() => setExpenseToDelete(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-expense-title"
+        >
+          <div
+            ref={deleteModalRef}
+            tabIndex={-1}
+            className="modal-card modal-card-compact"
+            style={{ padding: 24 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-grab-handle" />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 'var(--radius-control)',
+                    background: 'rgba(180,35,24,0.1)',
+                    color: 'var(--danger)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <AlertTriangle size={16} />
+                </div>
+                <h3 id="confirm-delete-expense-title" style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                  Delete Expense?
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExpenseToDelete(null)}
+                className="btn-icon"
+                aria-label="Close"
+                style={{ width: 28, height: 28 }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0 0 18px' }}>
+              Are you sure you want to delete <strong style={{ color: 'var(--text-primary)' }}>{expenseToDelete.title}</strong> (<span className="num tnum">{formatCurrency(expenseToDelete.amount)}</span>)? This action cannot be undone.
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                ref={cancelDeleteBtnRef}
+                type="button"
+                onClick={() => setExpenseToDelete(null)}
+                className="btn btn-secondary btn-modal"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteExpense(expenseToDelete.id);
+                  setExpenseToDelete(null);
+                }}
+                className="btn btn-danger-solid btn-modal"
+                style={{ gap: 6 }}
+              >
+                <Trash2 size={14} />
+                <span>Delete Expense</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

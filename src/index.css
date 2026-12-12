@@ -587,6 +587,16 @@ body {
   border-right: none;
 }
 
+.summary-cell-interactive {
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-smooth);
+  text-align: left;
+}
+
+.summary-cell-interactive:hover {
+  background-color: var(--bg-hover);
+}
+
 .summary-label {
   font-size: 12px;
   font-weight: 500;
@@ -999,19 +1009,23 @@ body {
 
 .toast-container {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 9999;
   pointer-events: none;
+  display: flex;
+  justify-content: center;
+  max-width: calc(100vw - 24px);
 }
 
 @media (max-width: 768px) {
   .toast-container {
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-    right: 12px;
+    top: 12px;
     left: 12px;
-    display: flex;
-    justify-content: center;
+    right: 12px;
+    transform: none;
+    max-width: none;
   }
 }
 
@@ -1094,6 +1108,52 @@ body {
 }
 
 /* ============================================================
+   EXPENSE DETAIL DRAWER (Right Drawer on Desktop, Bottom Sheet on Mobile)
+   ============================================================ */
+.drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 27, 24, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  z-index: 999;
+  animation: fadeIn 160ms var(--ease-smooth);
+}
+
+.expense-drawer {
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: drawerSlideIn 200ms var(--ease-spring);
+}
+
+@media (max-width: 640px) {
+  .drawer-overlay {
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .expense-drawer {
+    max-width: 100%;
+    height: auto;
+    max-height: 92vh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    animation: sheetSlideUp 200ms var(--ease-spring);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* ============================================================
    MOBILE BOTTOM NAVIGATION (64px, 5 tabs, 2px active top line)
    ============================================================ */
 .mobile-bottom-nav {
@@ -1164,6 +1224,33 @@ body {
 .mobile-fab-pill:hover {
   background: var(--accent-solid-hover);
   transform: translateY(-1px);
+}
+
+/* PWA Install Banner (never blocks FAB or modals) */
+.pwa-install-banner {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 42;
+  max-width: 380px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-toast);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .pwa-install-banner {
+    top: 64px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
 }
 
 /* Responsive grid for Tasks and Calendar side-panels */
@@ -1264,6 +1351,11 @@ body {
 @keyframes sheetSlideUp {
   from { transform: translateY(100%); }
   to   { transform: translateY(0); }
+}
+
+@keyframes drawerSlideIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
 }
 
 .animate-fade-in {

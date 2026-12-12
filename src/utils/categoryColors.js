@@ -89,7 +89,7 @@ export const CUSTOM_CATEGORY_COLORS = [
 /**
  * Backwards compatibility normalizer
  */
-const normalizeCategoryName = (cat) => {
+export const normalizeCategoryName = (cat) => {
   if (!cat) return 'Other';
   const c = cat.trim().toLowerCase();
   if (c === 'books') return 'Books & Stationery';

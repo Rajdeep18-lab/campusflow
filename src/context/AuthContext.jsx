@@ -13,6 +13,16 @@ import { auth, isFirebaseConfigured } from '../firebase/config';
 import { getAuthErrorMessage } from '../utils/authUtils';
 
 const AuthContext = createContext();
+const LOCAL_SESSION_KEY = 'campusflow_local_session';
+
+const createLocalUser = (name = 'Student') => ({
+  uid: null,
+  displayName: name,
+  email: 'local@campusflow.app',
+  emailVerified: true,
+  providerData: [{ providerId: 'local' }],
+  isLocalOnly: true,
+});
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
@@ -21,6 +31,15 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
+      try {
+        const savedLocal = localStorage.getItem(LOCAL_SESSION_KEY);
+        if (savedLocal) {
+          const parsed = JSON.parse(savedLocal);
+          setCurrentUser(createLocalUser(parsed?.displayName || 'Student'));
+        }
+      } catch {
+        // ignore local session read errors
+      }
       setLoading(false);
       return;
     }
@@ -35,6 +54,18 @@ export const AuthProvider = ({ children }) => {
 
     return () => unsubscribe();
   }, []);
+
+  const enterLocalMode = (displayName = 'Student') => {
+    if (isFirebaseConfigured) return;
+    const localUser = createLocalUser(displayName.trim() || 'Student');
+    try {
+      localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify({ displayName: localUser.displayName }));
+    } catch {
+      // ignore storage quota errors
+    }
+    setAuthError(null);
+    setCurrentUser(localUser);
+  };
 
   // Signup
   const signup = async (email, password, displayName = '') => {
@@ -77,6 +108,11 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     setAuthError(null);
     if (!isFirebaseConfigured || !auth) {
+      try {
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+      } catch {
+        // ignore storage errors
+      }
       setCurrentUser(null);
       return;
     }
@@ -168,6 +204,7 @@ export const AuthProvider = ({ children }) => {
         updateUserProfile,
         updateUserPassword,
         deleteUserAccount,
+        enterLocalMode,
         isFirebaseConfigured,
       }}
     >

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const BudgetModal = () => {
   const {
@@ -12,6 +13,17 @@ export const BudgetModal = () => {
   } = useApp();
 
   const [inputVal, setInputVal] = useState('');
+  const modalRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const handleClose = () => setIsBudgetModalOpen(false);
+
+  useDialogA11y({
+    isOpen: isBudgetModalOpen,
+    onClose: handleClose,
+    containerRef: modalRef,
+    initialFocusRef: inputRef,
+  });
 
   useEffect(() => {
     if (isBudgetModalOpen) {
@@ -19,18 +31,7 @@ export const BudgetModal = () => {
     }
   }, [isBudgetModalOpen, monthlyBudget]);
 
-  useEffect(() => {
-    if (!isBudgetModalOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsBudgetModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isBudgetModalOpen, setIsBudgetModalOpen]);
-
   if (!isBudgetModalOpen) return null;
-
-  const handleClose = () => setIsBudgetModalOpen(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -39,8 +40,10 @@ export const BudgetModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true" aria-labelledby="budget-modal-title">
       <div
+        ref={modalRef}
+        tabIndex={-1}
         className="modal-card modal-card-compact"
         style={{ padding: 24 }}
         onClick={e => e.stopPropagation()}
@@ -49,7 +52,7 @@ export const BudgetModal = () => {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
-            <h3 style={{ fontSize: '1.0625rem', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: 0 }}>
+            <h3 id="budget-modal-title" style={{ fontSize: '1.0625rem', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em', margin: 0 }}>
               Set monthly budget
             </h3>
             <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 4, margin: 0 }}>
@@ -87,6 +90,7 @@ export const BudgetModal = () => {
                 {currencySymbol}
               </span>
               <input
+                ref={inputRef}
                 type="number"
                 step="any"
                 min="0"
