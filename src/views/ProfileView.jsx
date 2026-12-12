@@ -91,6 +91,7 @@ export const ProfileView = () => {
     // Check size limit (max 1.5MB for local base64 storage)
     if (file.size > 1.5 * 1024 * 1024) {
       setPhotoError('Image size must be under 1.5MB');
+      e.target.value = '';
       return;
     }
 
@@ -105,6 +106,7 @@ export const ProfileView = () => {
           setPhotoError('Failed to save profile photo');
         }
       }
+      e.target.value = '';
     };
     reader.readAsDataURL(file);
   };
@@ -696,16 +698,11 @@ export const ProfileView = () => {
       {showPasswordModal && (
         <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
           <div
-            className="modal-card"
-            style={{
-              maxWidth: 400,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-modal)',
-              padding: 24,
-            }}
+            className="modal-card modal-card-compact"
+            style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
           >
+            <div className="modal-grab-handle" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
                 Change Password
@@ -792,9 +789,6 @@ export const ProfileView = () => {
                   style={{
                     height: 34,
                     padding: '0 16px',
-                    borderRadius: 'var(--radius-control)',
-                    background: 'var(--accent)',
-                    color: '#fff',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                   }}

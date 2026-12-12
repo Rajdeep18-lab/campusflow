@@ -4,25 +4,24 @@ import {
   Search,
   Pencil,
   Trash2,
-  CheckCircle2,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 
 export const TodoView = () => {
   const {
     todos,
-    setIsTaskModalOpen,
-    setEditingTask,
+    openAddTaskModal,
+    openEditTaskModal,
     toggleTodoCompleted,
     deleteTodo,
   } = useApp();
 
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr(now);
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+  const tomorrowStr = getLocalDateStr(tomorrow);
 
   // Filters
   const [activeSegment, setActiveSegment] = useState('all'); // 'all' | 'pending' | 'today' | 'overdue' | 'done'
@@ -114,6 +113,8 @@ export const TodoView = () => {
     return (
       <div
         key={todo.id}
+        onClick={() => openEditTaskModal(todo)}
+        className="clickable-row"
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -128,6 +129,7 @@ export const TodoView = () => {
             <input
               type="checkbox"
               checked={todo.completed}
+              onClick={e => e.stopPropagation()}
               onChange={() => toggleTodoCompleted(todo.id)}
               style={{
                 width: 16,
@@ -154,18 +156,28 @@ export const TodoView = () => {
           {/* Actions */}
           <div style={{ display: 'inline-flex', gap: 2, flexShrink: 0 }}>
             <button
-              onClick={() => setEditingTask(todo)}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openEditTaskModal(todo);
+              }}
               className="btn-icon"
-              style={{ width: 26, height: 26 }}
+              style={{ width: 28, height: 28 }}
               title="Edit"
+              aria-label={`Edit ${todo.title}`}
             >
               <Pencil size={12} strokeWidth={1.75} />
             </button>
             <button
-              onClick={() => deleteTodo(todo.id)}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                deleteTodo(todo.id);
+              }}
               className="btn-icon"
-              style={{ width: 26, height: 26 }}
+              style={{ width: 28, height: 28 }}
               title="Delete"
+              aria-label={`Delete ${todo.title}`}
               onMouseEnter={e => e.currentTarget.style.color = 'var(--danger)'}
               onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
             >
@@ -235,7 +247,8 @@ export const TodoView = () => {
         </div>
 
         <button
-          onClick={() => setIsTaskModalOpen(true)}
+          type="button"
+          onClick={() => openAddTaskModal()}
           className="btn btn-primary"
         >
           <Plus size={14} strokeWidth={2} />

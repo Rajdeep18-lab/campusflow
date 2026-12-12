@@ -1,7 +1,6 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { useAuth } from '../context/AuthContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
 
 export const DashboardView = () => {
@@ -13,22 +12,21 @@ export const DashboardView = () => {
     todayExpensesTotal,
     remainingBudget,
     budgetUsagePercent,
-    setIsQuickAddExpenseOpen,
-    setIsTaskModalOpen,
+    openAddExpenseModal,
+    openExpenseDetail,
+    openAddTaskModal,
+    openEditTaskModal,
     setActivePage,
     toggleTodoCompleted,
     formatCurrency,
     formatDate,
     customCategories,
-    profile,
+    theme,
   } = useApp();
-
-  const { currentUser } = useAuth();
-  const displayName = profile?.name || currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Rajdeep');
 
   // Dates
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr(now);
   const dateFormatted = now.toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
@@ -128,14 +126,16 @@ export const DashboardView = () => {
         {/* Desktop Header Buttons */}
         <div className="hidden md:flex" style={{ gap: 8, alignItems: 'center' }}>
           <button
-            onClick={() => setIsTaskModalOpen(true)}
+            type="button"
+            onClick={() => openAddTaskModal()}
             className="btn btn-secondary"
           >
             <Plus size={14} strokeWidth={2} />
             <span>Add task</span>
           </button>
           <button
-            onClick={() => setIsQuickAddExpenseOpen(true)}
+            type="button"
+            onClick={() => openAddExpenseModal()}
             className="btn btn-primary"
           >
             <Plus size={14} strokeWidth={2} />
@@ -147,7 +147,8 @@ export const DashboardView = () => {
       {/* Mobile Action Buttons (under greeting) */}
       <div className="flex md:hidden" style={{ gap: 8 }}>
         <button
-          onClick={() => setIsQuickAddExpenseOpen(true)}
+          type="button"
+          onClick={() => openAddExpenseModal()}
           className="btn btn-primary"
           style={{ flex: 1, height: 42 }}
         >
@@ -155,7 +156,8 @@ export const DashboardView = () => {
           <span>Expense</span>
         </button>
         <button
-          onClick={() => setIsTaskModalOpen(true)}
+          type="button"
+          onClick={() => openAddTaskModal()}
           className="btn btn-secondary"
           style={{ flex: 1, height: 42 }}
         >
@@ -255,7 +257,7 @@ export const DashboardView = () => {
             <div className="card-header">
               <span className="card-title">Spending this month</span>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Daily, 1–{currentDay} {monthAbbr} · avg ₹{dailyAverage}
+                Daily, 1–{currentDay} {monthAbbr} · avg {formatCurrency(dailyAverage)}
               </span>
             </div>
 
@@ -283,7 +285,7 @@ export const DashboardView = () => {
                       height: '100%',
                       justifyContent: 'flex-end',
                     }}
-                    title={`Day ${day}: ₹${amount.toLocaleString('en-IN')}`}
+                    title={`Day ${day}: ${formatCurrency(amount)}`}
                   >
                     <div style={{
                       width: '100%',
@@ -333,15 +335,28 @@ export const DashboardView = () => {
             ) : (
               <div>
                 {recentTransactions.map((exp, idx) => {
-                  const catColor = getCategoryColor(exp.category, profile?.theme === 'dark' ? 'dark' : 'light', customCategories);
+                  const catColor = getCategoryColor(exp.category, theme, customCategories);
                   return (
                     <div
                       key={exp.id || idx}
+                      onClick={() => openExpenseDetail(exp)}
+                      className="clickable-row"
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openExpenseDetail(exp);
+                        }
+                      }}
+                      title="View expense details"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '10px 0',
+                        padding: '10px 6px',
+                        margin: '0 -6px',
+                        borderRadius: 6,
                         borderBottom: idx < recentTransactions.length - 1 ? '1px solid var(--border)' : 'none',
                       }}
                     >
@@ -409,11 +424,15 @@ export const DashboardView = () => {
                   return (
                     <div
                       key={todo.id || idx}
+                      onClick={() => openEditTaskModal(todo)}
+                      className="clickable-row"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        padding: '12px 0',
+                        padding: '12px 6px',
+                        margin: '0 -6px',
+                        borderRadius: 6,
                         borderBottom: idx < priorityTasks.length - 1 ? '1px solid var(--border-subtle)' : 'none',
                         gap: 12,
                       }}
@@ -422,6 +441,7 @@ export const DashboardView = () => {
                         <input
                           type="checkbox"
                           checked={todo.completed}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggleTodoCompleted(todo.id)}
                           style={{
                             width: 16,
@@ -492,11 +512,15 @@ export const DashboardView = () => {
                   return (
                     <div
                       key={task.id || idx}
+                      onClick={() => openEditTaskModal(task)}
+                      className="clickable-row"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: 14,
-                        padding: '10px 0',
+                        padding: '10px 6px',
+                        margin: '0 -6px',
+                        borderRadius: 6,
                         borderBottom: idx < upcomingDeadlines.length - 1 ? '1px solid var(--border-subtle)' : 'none',
                       }}
                     >

@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 export const Navbar = () => {
   const {
     profile,
+    theme,
     toggleTheme,
     setIsGlobalSearchOpen,
     activePage,
@@ -14,7 +15,7 @@ export const Navbar = () => {
   } = useApp();
 
   const { currentUser } = useAuth();
-  const isDark = profile?.theme === 'dark';
+  const isDark = theme === 'dark';
   const displayName = profile?.name || currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Rajdeep');
   const initial = (displayName.charAt(0) || 'R').toUpperCase();
   const avatarUrl = profile?.avatarUrl || currentUser?.photoURL;

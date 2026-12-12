@@ -2,15 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Plus,
-  Calendar,
-  CreditCard,
-  FileText,
   Tag,
   Check,
-  Sparkles,
-  ArrowRight,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import {
   CATEGORIES,
   PAYMENT_METHODS,
@@ -26,6 +21,8 @@ export const QuickAddExpenseModal = () => {
     setIsQuickAddExpenseOpen,
     editingExpense,
     setEditingExpense,
+    prefilledDate,
+    setPrefilledDate,
     addExpense,
     editExpense,
     customCategories,
@@ -36,12 +33,13 @@ export const QuickAddExpenseModal = () => {
   } = useApp();
 
   const isEdit = Boolean(editingExpense);
+  const isOpen = isQuickAddExpenseOpen || isEdit;
 
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getLocalDateStr());
   const [notes, setNotes] = useState('');
 
   // Custom Category creation sub-flow
@@ -58,33 +56,50 @@ export const QuickAddExpenseModal = () => {
 
   // Populate fields on open or edit
   useEffect(() => {
-    if (isQuickAddExpenseOpen) {
+    if (isOpen) {
       if (editingExpense) {
         setTitle(editingExpense.title || '');
         setAmount(editingExpense.amount ? String(editingExpense.amount) : '');
         setCategory(editingExpense.category || 'Food');
         setPaymentMethod(editingExpense.paymentMethod || 'UPI');
-        setDate(editingExpense.date || new Date().toISOString().split('T')[0]);
+        setDate(editingExpense.date || getLocalDateStr());
         setNotes(editingExpense.notes || '');
       } else {
         setTitle('');
         setAmount('');
         setCategory(preferences?.defaultCategory || 'Food');
         setPaymentMethod(preferences?.defaultPaymentMethod || 'UPI');
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(prefilledDate || getLocalDateStr());
         setNotes('');
       }
       setShowAddCustom(false);
       setValidationError('');
       setTimeout(() => amountInputRef.current?.focus(), 80);
     }
-  }, [isQuickAddExpenseOpen, editingExpense, preferences]);
+  }, [isOpen, editingExpense, prefilledDate, preferences]);
 
-  if (!isQuickAddExpenseOpen) return null;
+  // Close on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsQuickAddExpenseOpen(false);
+        setEditingExpense(null);
+        setPrefilledDate?.(null);
+        setShowAddCustom(false);
+        setValidationError('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, setIsQuickAddExpenseOpen, setEditingExpense, setPrefilledDate]);
+
+  if (!isOpen) return null;
 
   const handleClose = () => {
     setIsQuickAddExpenseOpen(false);
     setEditingExpense(null);
+    setPrefilledDate?.(null);
     setShowAddCustom(false);
     setValidationError('');
   };
@@ -127,26 +142,24 @@ export const QuickAddExpenseModal = () => {
     setIsSubmitting(true);
 
     try {
-      if (isEdit) {
-        editExpense(editingExpense.id, {
-          title: title.trim(),
-          amount: parsedAmount,
-          category,
-          paymentMethod,
-          date,
-          notes: notes.trim(),
-        });
-      } else {
-        addExpense({
-          title: title.trim(),
-          amount: parsedAmount,
-          category,
-          paymentMethod,
-          date,
-          notes: notes.trim(),
-        });
-      }
-      handleClose();
+      const success = isEdit
+        ? editExpense(editingExpense.id, {
+            title: title.trim(),
+            amount: parsedAmount,
+            category,
+            paymentMethod,
+            date,
+            notes: notes.trim(),
+          })
+        : addExpense({
+            title: title.trim(),
+            amount: parsedAmount,
+            category,
+            paymentMethod,
+            date,
+            notes: notes.trim(),
+          });
+      if (success !== false) handleClose();
     } finally {
       setIsSubmitting(false);
     }
@@ -169,25 +182,18 @@ export const QuickAddExpenseModal = () => {
   ];
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
       <div
-        className="modal-card bottom-sheet"
+        className="modal-card modal-card-wide"
         style={{
-          width: '100%',
-          maxWidth: 540,
-          maxHeight: '90vh',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: 0,
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
+          maxHeight: '90vh',
         }}
         onClick={e => e.stopPropagation()}
       >
         {/* Mobile grab handle */}
-        <div className="bottom-sheet-handle" />
+        <div className="modal-grab-handle" />
 
         {/* Modal Header */}
         <div style={{
@@ -378,9 +384,6 @@ export const QuickAddExpenseModal = () => {
                       height: 34,
                       padding: '0 12px',
                       fontSize: '0.75rem',
-                      background: 'var(--accent)',
-                      color: '#fff',
-                      borderRadius: 'var(--radius-control)',
                     }}
                   >
                     Save
@@ -500,7 +503,7 @@ export const QuickAddExpenseModal = () => {
           </div>
 
           {/* Date & Payment Method row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="modal-two-col">
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
                 Date <span style={{ color: 'var(--danger)' }}>*</span>
@@ -605,15 +608,8 @@ export const QuickAddExpenseModal = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="btn btn-primary"
+              className="btn btn-primary btn-modal"
               style={{
-                height: 38,
-                padding: '0 20px',
-                borderRadius: 'var(--radius-control)',
-                background: 'var(--accent)',
-                color: '#FFFFFF',
-                fontSize: '0.8125rem',
-                fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 8,

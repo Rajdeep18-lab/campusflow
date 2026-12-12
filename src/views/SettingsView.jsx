@@ -15,7 +15,7 @@ import {
   Check,
   ArrowLeft,
 } from 'lucide-react';
-import { useApp, defaultPreferences, CURRENCY_SYMBOLS } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { CATEGORIES, PAYMENT_METHODS } from '../utils/categoryColors';
 
@@ -23,6 +23,7 @@ export const SettingsView = () => {
   const {
     profile,
     preferences,
+    customCategories,
     updatePreferences,
     exportDataAsJSON,
     importDataFromJSON,
@@ -58,7 +59,6 @@ export const SettingsView = () => {
   const [resetSent, setResetSent] = useState(false);
 
   const displayName = profile?.name || currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Student');
-  const initial = (displayName.charAt(0) || 'S').toUpperCase();
   const emailVal = currentUser?.email || 'student@campus.edu';
 
   // Handle Import JSON
@@ -70,6 +70,7 @@ export const SettingsView = () => {
       if (typeof ev.target?.result === 'string') {
         importDataFromJSON(ev.target.result);
       }
+      e.target.value = '';
     };
     reader.readAsText(file);
   };
@@ -84,15 +85,15 @@ export const SettingsView = () => {
     }
   };
 
-  // Confirm Delete Account
+  // Confirm Delete Account (delete Firebase account FIRST before wiping local data!)
   const handleConfirmDeleteAccount = async () => {
     if (deleteAccountText.trim().toUpperCase() !== 'DELETE MY ACCOUNT') return;
 
     try {
       setIsDeletingAccount(true);
       setDeleteAccountError('');
-      resetAllDataToDefaults();
       await deleteUserAccount();
+      resetAllDataToDefaults();
       showToast('Your account and data have been deleted.', 'info');
     } catch (err) {
       setDeleteAccountError(err.message || 'Recent login required to delete account. Please sign out and log in again, then retry.');
@@ -410,6 +411,9 @@ export const SettingsView = () => {
             >
               {CATEGORIES.map(c => (
                 <option key={c.id} value={c.label}>{c.label}</option>
+              ))}
+              {customCategories.map(c => (
+                <option key={c.id || c.label} value={c.label}>{c.label} (Custom)</option>
               ))}
             </select>
           </div>
@@ -787,16 +791,11 @@ export const SettingsView = () => {
       {isClearModalOpen && (
         <div className="modal-overlay" onClick={() => setIsClearModalOpen(false)}>
           <div
-            className="modal-card"
-            style={{
-              maxWidth: 420,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-modal)',
-              padding: 24,
-            }}
+            className="modal-card modal-card-compact"
+            style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
           >
+            <div className="modal-grab-handle" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{
@@ -889,16 +888,11 @@ export const SettingsView = () => {
       {isDeleteAccountModalOpen && (
         <div className="modal-overlay" onClick={() => setIsDeleteAccountModalOpen(false)}>
           <div
-            className="modal-card"
-            style={{
-              maxWidth: 420,
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-modal)',
-              padding: 24,
-            }}
+            className="modal-card modal-card-compact"
+            style={{ padding: 24 }}
             onClick={e => e.stopPropagation()}
           >
+            <div className="modal-grab-handle" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{

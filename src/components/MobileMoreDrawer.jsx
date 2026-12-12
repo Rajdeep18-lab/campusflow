@@ -9,7 +9,6 @@ import {
   Sun,
   Moon,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,8 +20,7 @@ export const MobileMoreDrawer = () => {
     isMobileMoreOpen,
     setIsMobileMoreOpen,
     profile,
-    preferences,
-    updatePreferences,
+    theme,
     toggleTheme,
   } = useApp();
 
@@ -56,7 +54,7 @@ export const MobileMoreDrawer = () => {
   const initial = (displayName.charAt(0) || 'S').toUpperCase();
   const avatarUrl = profile?.avatarUrl || currentUser?.photoURL;
   const email = currentUser?.email || 'student@campus.edu';
-  const isDark = profile?.theme === 'dark';
+  const isDark = theme === 'dark';
 
   const providerId = currentUser?.providerData?.[0]?.providerId || 'password';
   const providerLabel = providerId.includes('google') ? 'Google' : 'Email';

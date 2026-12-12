@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, FileText, Download, AlertCircle, Calendar } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, FileText, Download, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { generateMonthlyExpensePDF } from '../utils/pdfGenerator';
@@ -37,6 +37,15 @@ export const DownloadReportModal = () => {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    if (!isReportModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsReportModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isReportModalOpen, setIsReportModalOpen]);
 
   if (!isReportModalOpen) return null;
 
@@ -87,18 +96,13 @@ export const DownloadReportModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
       <div
-        className="modal-card"
-        style={{
-          maxWidth: 440,
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: 24,
-        }}
+        className="modal-card modal-card-compact"
+        style={{ padding: 24 }}
         onClick={e => e.stopPropagation()}
       >
+        <div className="modal-grab-handle" />
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -124,6 +128,7 @@ export const DownloadReportModal = () => {
             </div>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             className="btn-icon"
             aria-label="Close"
@@ -256,15 +261,8 @@ export const DownloadReportModal = () => {
             type="button"
             onClick={handleDownload}
             disabled={count === 0 || isGenerating}
-            className="btn btn-primary"
+            className="btn btn-primary btn-modal"
             style={{
-              height: 36,
-              padding: '0 16px',
-              borderRadius: 'var(--radius-control)',
-              background: count > 0 ? 'var(--accent)' : 'var(--border)',
-              color: '#FFFFFF',
-              fontSize: '0.8125rem',
-              fontWeight: 500,
               cursor: count > 0 && !isGenerating ? 'pointer' : 'not-allowed',
               display: 'flex',
               alignItems: 'center',

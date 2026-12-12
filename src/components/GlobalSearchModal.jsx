@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, ArrowRight, CheckSquare } from 'lucide-react';
+import { Search, X, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
 
@@ -10,7 +10,8 @@ export const GlobalSearchModal = () => {
     expenses,
     todos,
     setActivePage,
-    setEditingExpense,
+    openExpenseDetail,
+    openEditTaskModal,
     toggleTodoCompleted,
     formatCurrency,
     formatDate,
@@ -63,18 +64,10 @@ export const GlobalSearchModal = () => {
   return (
     <div className="modal-overlay" onClick={handleClose}>
       <div
-        className="modal-card"
-        style={{
-          width: '100%',
-          maxWidth: 540,
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: 0,
-          overflow: 'hidden',
-        }}
+        className="modal-card modal-card-wide"
         onClick={e => e.stopPropagation()}
       >
+        <div className="modal-grab-handle" />
         {/* Search header row */}
         <div style={{
           display: 'flex',
@@ -150,8 +143,7 @@ export const GlobalSearchModal = () => {
                           key={exp.id}
                           onClick={() => {
                             handleClose();
-                            setActivePage('expenses');
-                            setEditingExpense(exp);
+                            openExpenseDetail(exp);
                           }}
                           style={{
                             display: 'flex',
@@ -201,6 +193,7 @@ export const GlobalSearchModal = () => {
                         onClick={() => {
                           handleClose();
                           setActivePage('todos');
+                          openEditTaskModal(todo);
                         }}
                         style={{
                           display: 'flex',

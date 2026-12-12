@@ -32,6 +32,13 @@ export const defaultPreferences = {
   themeMode: 'dark', // 'light' | 'dark' | 'system'
 };
 
+export const getLocalDateStr = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 export const CURRENCY_SYMBOLS = {
   INR: '₹',
   USD: '$',
@@ -212,9 +219,11 @@ export const AppProvider = ({ children }) => {
   // Notification permission state
   const [notifPermission, setNotifPermission] = useState(() => getNotifPermission());
 
-  // Modal States
+  // Modal & Detail States
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
+  const [selectedExpense, setSelectedExpense] = useState(null);
+  const [prefilledDate, setPrefilledDate] = useState(null);
 
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -223,12 +232,21 @@ export const AppProvider = ({ children }) => {
   const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
+  const [resolvedTheme, setResolvedTheme] = useState(() => {
+    const mode = initialData.preferences?.themeMode || initialData.profile?.theme || 'dark';
+    if (mode === 'system' && typeof window !== 'undefined') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return mode === 'light' ? 'light' : 'dark';
+  });
+
   // Theme Resolution: Support Light, Dark, or System
   useEffect(() => {
     const mode = preferences.themeMode || profile.theme || 'dark';
 
     const applyTheme = (themeName) => {
       document.documentElement.setAttribute('data-theme', themeName);
+      setResolvedTheme(themeName);
     };
 
     if (mode === 'system') {
@@ -298,11 +316,50 @@ export const AppProvider = ({ children }) => {
     }
   }, [preferences, currentUid]);
 
-  // Toast Helper
-  const showToast = (message, type = 'success') => {
+  // Toast Helper with timer cleanup
+  const toastTimerRef = useRef(null);
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToastMessage({ message, type, id: Date.now() });
-    setTimeout(() => setToastMessage(null), 3500);
-  };
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  // Atomic Modal Openers (prevents stale editing state or unopened modals)
+  const openExpenseDetail = useCallback((expense) => {
+    if (!expense) return;
+    setSelectedExpense(expense);
+  }, []);
+
+  const openAddExpenseModal = useCallback((dateStr = null) => {
+    setSelectedExpense(null);
+    setEditingExpense(null);
+    setPrefilledDate(typeof dateStr === 'string' ? dateStr : null);
+    setIsQuickAddExpenseOpen(true);
+  }, []);
+
+  const openEditExpenseModal = useCallback((expense) => {
+    if (!expense) return;
+    setSelectedExpense(null);
+    setPrefilledDate(null);
+    setEditingExpense(expense);
+    setIsQuickAddExpenseOpen(true);
+  }, []);
+
+  const openAddTaskModal = useCallback((dateStr = null) => {
+    setEditingTask(null);
+    setPrefilledDate(typeof dateStr === 'string' ? dateStr : null);
+    setIsTaskModalOpen(true);
+  }, []);
+
+  const openEditTaskModal = useCallback((task) => {
+    if (!task) return;
+    setPrefilledDate(null);
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  }, []);
 
   // ── Currency and Date Formatting Helpers ──
   const currencySymbol = CURRENCY_SYMBOLS[preferences.currency] || '₹';
@@ -423,7 +480,7 @@ export const AppProvider = ({ children }) => {
       amount: amountNum,
       category: newExp.category || preferences.defaultCategory || 'Food',
       paymentMethod: newExp.paymentMethod || preferences.defaultPaymentMethod || 'UPI',
-      date: newExp.date || new Date().toISOString().split('T')[0],
+      date: newExp.date || getLocalDateStr(),
       notes: newExp.notes ? newExp.notes.trim() : '',
       createdAt: new Date().toISOString(),
     };
@@ -440,21 +497,40 @@ export const AppProvider = ({ children }) => {
       showToast('Please enter a valid expense amount (> 0)', 'danger');
       return false;
     }
-    setExpenses(prev => prev.map(e => e.id === id ? {
-      ...e,
+    const updatedFields = {
       title: fields.title.trim(),
       amount: amountNum,
+      category: fields.category || 'Food',
+      paymentMethod: fields.paymentMethod || 'UPI',
+      date: fields.date,
+      notes: fields.notes !== undefined ? fields.notes.trim() : undefined,
+    };
+    setExpenses(prev => prev.map(e => e.id === id ? {
+      ...e,
+      title: updatedFields.title,
+      amount: updatedFields.amount,
       category: fields.category || e.category || 'Food',
       paymentMethod: fields.paymentMethod || e.paymentMethod || 'UPI',
       date: fields.date || e.date,
-      notes: fields.notes !== undefined ? fields.notes.trim() : (e.notes || ''),
+      notes: updatedFields.notes !== undefined ? updatedFields.notes : (e.notes || ''),
     } : e));
+    setSelectedExpense(prev => prev && prev.id === id ? {
+      ...prev,
+      title: updatedFields.title,
+      amount: updatedFields.amount,
+      category: fields.category || prev.category || 'Food',
+      paymentMethod: fields.paymentMethod || prev.paymentMethod || 'UPI',
+      date: fields.date || prev.date,
+      notes: updatedFields.notes !== undefined ? updatedFields.notes : (prev.notes || ''),
+    } : prev);
     showToast('Expense updated successfully!');
     return true;
   };
 
   const deleteExpense = (id) => {
     setExpenses(prev => prev.filter(e => e.id !== id));
+    setSelectedExpense(prev => prev && prev.id === id ? null : prev);
+    setEditingExpense(prev => prev && prev.id === id ? null : prev);
     showToast('Expense deleted', 'info');
   };
 
@@ -511,7 +587,7 @@ export const AppProvider = ({ children }) => {
       id: `todo-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
       title: newTodo.title.trim(),
       priority: newTodo.priority || 'Medium',
-      dueDate: newTodo.dueDate || new Date().toISOString().split('T')[0],
+      dueDate: newTodo.dueDate || getLocalDateStr(),
       completed: false,
       createdAt: new Date().toISOString(),
     };
@@ -581,17 +657,17 @@ export const AppProvider = ({ children }) => {
 
   const updatePreferences = (newPrefs) => {
     setPreferences(prev => ({ ...prev, ...newPrefs }));
+    if (newPrefs.themeMode === 'light' || newPrefs.themeMode === 'dark') {
+      setProfile(prev => ({ ...prev, theme: newPrefs.themeMode }));
+    }
     showToast('Preferences saved');
   };
 
   const toggleTheme = () => {
-    setPreferences(prev => {
-      const current = prev.themeMode === 'system' ? profile.theme : prev.themeMode;
-      const next = current === 'dark' ? 'light' : 'dark';
-      showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} theme`, 'info');
-      return { ...prev, themeMode: next };
-    });
-    setProfile(prev => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }));
+    const next = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setPreferences(prev => ({ ...prev, themeMode: next }));
+    setProfile(prev => ({ ...prev, theme: next }));
+    showToast(`Switched to ${next === 'dark' ? 'Dark' : 'Light'} theme`, 'info');
   };
 
   // ── Backup & Restore Handlers ──
@@ -668,7 +744,7 @@ export const AppProvider = ({ children }) => {
   };
 
   // Dynamic Calculations
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
   const currentMonthStr = todayStr.substring(0, 7); // YYYY-MM
 
   const todayExpensesTotal = expenses
@@ -699,6 +775,7 @@ export const AppProvider = ({ children }) => {
         updatePreferences,
         completeOnboarding,
         getGreeting,
+        theme: resolvedTheme,
         toggleTheme,
 
         currencySymbol,
@@ -740,10 +817,19 @@ export const AppProvider = ({ children }) => {
         setIsQuickAddExpenseOpen,
         editingExpense,
         setEditingExpense,
+        selectedExpense,
+        setSelectedExpense,
+        prefilledDate,
+        setPrefilledDate,
+        openExpenseDetail,
+        openAddExpenseModal,
+        openEditExpenseModal,
         isTaskModalOpen,
         setIsTaskModalOpen,
         editingTask,
         setEditingTask,
+        openAddTaskModal,
+        openEditTaskModal,
         isBudgetModalOpen,
         setIsBudgetModalOpen,
         isGlobalSearchOpen,

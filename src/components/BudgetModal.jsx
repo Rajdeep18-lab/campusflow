@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, PiggyBank, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BudgetModal = () => {
@@ -13,11 +13,20 @@ export const BudgetModal = () => {
 
   const [inputVal, setInputVal] = useState('');
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isBudgetModalOpen) {
       setInputVal(monthlyBudget > 0 ? monthlyBudget.toString() : '');
     }
   }, [isBudgetModalOpen, monthlyBudget]);
+
+  useEffect(() => {
+    if (!isBudgetModalOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsBudgetModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isBudgetModalOpen, setIsBudgetModalOpen]);
 
   if (!isBudgetModalOpen) return null;
 
@@ -30,18 +39,13 @@ export const BudgetModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay" onClick={handleClose} role="dialog" aria-modal="true">
       <div
-        className="modal-card"
-        style={{
-          maxWidth: 420,
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: 24,
-        }}
+        className="modal-card modal-card-compact"
+        style={{ padding: 24 }}
         onClick={e => e.stopPropagation()}
       >
+        <div className="modal-grab-handle" />
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
@@ -53,6 +57,7 @@ export const BudgetModal = () => {
             </p>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             className="btn-icon"
             aria-label="Close"
@@ -129,16 +134,7 @@ export const BudgetModal = () => {
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{
-                height: 36,
-                padding: '0 16px',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.8125rem',
-                fontWeight: 500,
-                background: 'var(--accent)',
-                color: '#FFFFFF',
-              }}
+              className="btn btn-primary btn-modal"
             >
               Save budget
             </button>

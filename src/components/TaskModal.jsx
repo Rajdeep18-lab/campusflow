@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 
 const PRIORITIES = [
   { level: 'High',   color: '#B42318' },
@@ -14,36 +14,56 @@ export const TaskModal = () => {
     setIsTaskModalOpen,
     editingTask,
     setEditingTask,
+    prefilledDate,
+    setPrefilledDate,
     addTodo,
     editTodo,
   } = useApp();
 
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('Medium');
-  const [dueDate, setDueDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState(getLocalDateStr());
   const [tag, setTag] = useState('');
   const [error, setError] = useState('');
 
+  const isOpen = isTaskModalOpen || Boolean(editingTask);
+
   useEffect(() => {
+    if (!isOpen) return;
     if (editingTask) {
       setTitle(editingTask.title || '');
       setPriority(editingTask.priority || 'Medium');
-      setDueDate(editingTask.dueDate || new Date().toISOString().split('T')[0]);
+      setDueDate(editingTask.dueDate || getLocalDateStr());
       setTag(editingTask.tag || '');
     } else {
       setTitle('');
       setPriority('Medium');
-      setDueDate(new Date().toISOString().split('T')[0]);
+      setDueDate(prefilledDate || getLocalDateStr());
       setTag('');
     }
     setError('');
-  }, [editingTask, isTaskModalOpen]);
+  }, [editingTask, isOpen, prefilledDate]);
 
-  if (!isTaskModalOpen && !editingTask) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsTaskModalOpen(false);
+        setEditingTask(null);
+        setPrefilledDate?.(null);
+        setError('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, setIsTaskModalOpen, setEditingTask, setPrefilledDate]);
+
+  if (!isOpen) return null;
 
   const handleClose = () => {
     setIsTaskModalOpen(false);
     setEditingTask(null);
+    setPrefilledDate?.(null);
     setError('');
   };
 
@@ -79,6 +99,7 @@ export const TaskModal = () => {
             {editingTask ? 'Edit task' : 'Add task'}
           </span>
           <button
+            type="button"
             onClick={handleClose}
             className="btn-icon"
             aria-label="Close"
@@ -105,8 +126,8 @@ export const TaskModal = () => {
               />
             </div>
 
-            {/* Priority & Due Date (2 columns) */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {/* Priority & Due Date (responsive 2 columns) */}
+            <div className="modal-two-col">
               <div className="form-group">
                 <label className="form-label">Priority</label>
                 <div style={{ display: 'flex', gap: 6 }}>

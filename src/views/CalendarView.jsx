@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Plus,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { getCategoryColor } from '../utils/categoryColors';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -16,13 +14,13 @@ export const CalendarView = () => {
   const {
     expenses,
     todos,
-    setIsQuickAddExpenseOpen,
-    setIsTaskModalOpen,
+    openAddExpenseModal,
+    openExpenseDetail,
+    openAddTaskModal,
+    openEditTaskModal,
     toggleTodoCompleted,
     formatCurrency,
     preferences,
-    customCategories,
-    profile,
   } = useApp();
 
   const isMondayFirst = preferences?.firstDayOfWeek !== 'Sunday';
@@ -31,7 +29,7 @@ export const CalendarView = () => {
     : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDateStr, setSelectedDateStr] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDateStr, setSelectedDateStr] = useState(getLocalDateStr());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -43,7 +41,7 @@ export const CalendarView = () => {
   }
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalDateStr();
 
   const pad = (n) => String(n).padStart(2, '0');
 
@@ -135,7 +133,7 @@ export const CalendarView = () => {
             onClick={() => {
               const t = new Date();
               setCurrentDate(t);
-              setSelectedDateStr(t.toISOString().split('T')[0]);
+              setSelectedDateStr(getLocalDateStr(t));
             }}
             className="btn btn-secondary"
             style={{ height: 32, padding: '0 12px', fontSize: '0.75rem' }}
@@ -331,11 +329,25 @@ export const CalendarView = () => {
                 {selectedData.expenses.map(exp => (
                   <div
                     key={exp.id}
+                    onClick={() => openExpenseDetail(exp)}
+                    className="clickable-row"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openExpenseDetail(exp);
+                      }
+                    }}
+                    title="Click to view expense details"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       fontSize: '0.75rem',
+                      padding: '6px 8px',
+                      margin: '0 -8px',
+                      borderRadius: 6,
                     }}
                   >
                     <span style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8 }}>
@@ -369,16 +381,22 @@ export const CalendarView = () => {
                 {selectedData.todos.map(todo => (
                   <div
                     key={todo.id}
+                    onClick={() => openEditTaskModal(todo)}
+                    className="clickable-row"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
                       fontSize: '0.8125rem',
+                      padding: '4px 6px',
+                      margin: '0 -6px',
+                      borderRadius: 6,
                     }}
                   >
                     <input
                       type="checkbox"
                       checked={todo.completed}
+                      onClick={(e) => e.stopPropagation()}
                       onChange={() => toggleTodoCompleted(todo.id)}
                       style={{
                         width: 15,
@@ -413,14 +431,16 @@ export const CalendarView = () => {
             marginTop: 'auto',
           }}>
             <button
-              onClick={() => setIsQuickAddExpenseOpen(true)}
+              type="button"
+              onClick={() => openAddExpenseModal(selectedDateStr)}
               className="btn btn-secondary"
               style={{ flex: 1, fontSize: '0.75rem' }}
             >
               Add expense
             </button>
             <button
-              onClick={() => setIsTaskModalOpen(true)}
+              type="button"
+              onClick={() => openAddTaskModal(selectedDateStr)}
               className="btn btn-secondary"
               style={{ flex: 1, fontSize: '0.75rem' }}
             >

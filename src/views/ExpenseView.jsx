@@ -5,7 +5,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import { CATEGORIES, getCategoryColor } from '../utils/categoryColors';
 
 export const ExpenseView = () => {
@@ -15,19 +15,20 @@ export const ExpenseView = () => {
     todayExpensesTotal,
     remainingBudget,
     budgetUsagePercent,
-    setIsQuickAddExpenseOpen,
+    openAddExpenseModal,
+    openEditExpenseModal,
+    openExpenseDetail,
     setIsBudgetModalOpen,
-    setEditingExpense,
     deleteExpense,
     formatCurrency,
     formatDate,
     customCategories,
-    profile,
+    theme,
   } = useApp();
 
-  const isDark = profile?.theme === 'dark';
+  const isDark = theme === 'dark';
   const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+  const todayStr = getLocalDateStr(now);
   const currentMonthName = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
   const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const currentDay = now.getDate();
@@ -78,10 +79,11 @@ export const ExpenseView = () => {
       });
   }, [expenses, searchTerm, selectedCat, sortOrder]);
 
-  // Pagination
+  // Pagination (clamp safePage so deleting items on last page never strands user)
   const totalItems = filtered.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
-  const paginated = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const formatDateLabel = (dateStr) => {
     if (!dateStr) return '';
@@ -129,9 +131,10 @@ export const ExpenseView = () => {
             <span>Set budget</span>
           </button>
           <button
-            onClick={() => setIsQuickAddExpenseOpen(true)}
+            type="button"
+            onClick={() => openAddExpenseModal()}
             className="btn btn-primary"
-            style={{ height: 34, padding: '0 14px', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: 6, background: 'var(--accent)', color: '#fff' }}
+            style={{ height: 34, padding: '0 14px', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: 6 }}
           >
             <Plus size={14} strokeWidth={2} />
             <span>Add expense</span>
@@ -304,7 +307,12 @@ export const ExpenseView = () => {
                 {paginated.map(exp => {
                   const catColor = getCategoryColor(exp.category, isDark ? 'dark' : 'light', customCategories);
                   return (
-                    <tr key={exp.id}>
+                    <tr
+                      key={exp.id}
+                      onClick={() => openExpenseDetail(exp)}
+                      className="clickable-row"
+                      title="Click to view expense details"
+                    >
                       <td style={{ fontWeight: 500 }}>
                         {exp.title}
                         {exp.notes && (
@@ -355,17 +363,27 @@ export const ExpenseView = () => {
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <button
-                            onClick={() => setEditingExpense(exp)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditExpenseModal(exp);
+                            }}
                             className="btn-icon"
                             title="Edit expense"
+                            aria-label={`Edit ${exp.title}`}
                             style={{ width: 28, height: 28 }}
                           >
                             <Pencil size={13} strokeWidth={1.75} />
                           </button>
                           <button
-                            onClick={() => deleteExpense(exp.id)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteExpense(exp.id);
+                            }}
                             className="btn-icon"
                             title="Delete expense"
+                            aria-label={`Delete ${exp.title}`}
                             style={{ width: 28, height: 28 }}
                             onMouseEnter={e => e.currentTarget.style.color = 'var(--danger)'}
                             onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
@@ -398,16 +416,18 @@ export const ExpenseView = () => {
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
-                onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
+                type="button"
+                onClick={() => setCurrentPage(Math.max(safePage - 1, 1))}
+                disabled={safePage === 1}
                 className="btn btn-secondary"
                 style={{ height: 28, padding: '0 10px', fontSize: '0.75rem' }}
               >
                 Previous
               </button>
               <button
-                onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-                disabled={currentPage >= totalPages}
+                type="button"
+                onClick={() => setCurrentPage(Math.min(safePage + 1, totalPages))}
+                disabled={safePage >= totalPages}
                 className="btn btn-secondary"
                 style={{ height: 28, padding: '0 10px', fontSize: '0.75rem' }}
               >
@@ -436,6 +456,16 @@ export const ExpenseView = () => {
                   return (
                     <div
                       key={exp.id || idx}
+                      onClick={() => openExpenseDetail(exp)}
+                      className="clickable-row"
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openExpenseDetail(exp);
+                        }
+                      }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -476,20 +506,30 @@ export const ExpenseView = () => {
                         </span>
                         <div style={{ display: 'inline-flex', gap: 2 }}>
                           <button
-                            onClick={() => setEditingExpense(exp)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditExpenseModal(exp);
+                            }}
                             className="btn-icon"
-                            style={{ width: 28, height: 28 }}
+                            style={{ width: 32, height: 32 }}
                             title="Edit"
+                            aria-label={`Edit ${exp.title}`}
                           >
-                            <Pencil size={13} strokeWidth={1.75} />
+                            <Pencil size={14} strokeWidth={1.75} />
                           </button>
                           <button
-                            onClick={() => deleteExpense(exp.id)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteExpense(exp.id);
+                            }}
                             className="btn-icon"
-                            style={{ width: 28, height: 28 }}
+                            style={{ width: 32, height: 32 }}
                             title="Delete"
+                            aria-label={`Delete ${exp.title}`}
                           >
-                            <Trash2 size={13} strokeWidth={1.75} />
+                            <Trash2 size={14} strokeWidth={1.75} />
                           </button>
                         </div>
                       </div>
@@ -505,20 +545,22 @@ export const ExpenseView = () => {
         {totalPages > 1 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 4px' }}>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-              Page {currentPage} of {totalPages}
+              Page {safePage} of {totalPages}
             </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
-                onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
+                type="button"
+                onClick={() => setCurrentPage(Math.max(safePage - 1, 1))}
+                disabled={safePage === 1}
                 className="btn btn-secondary"
                 style={{ height: 32 }}
               >
                 Previous
               </button>
               <button
-                onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
-                disabled={currentPage >= totalPages}
+                type="button"
+                onClick={() => setCurrentPage(Math.min(safePage + 1, totalPages))}
+                disabled={safePage >= totalPages}
                 className="btn btn-secondary"
                 style={{ height: 32 }}
               >
@@ -531,8 +573,9 @@ export const ExpenseView = () => {
 
       {/* Floating Action Button (Mobile) */}
       <button
-        onClick={() => setIsQuickAddExpenseOpen(true)}
-        className="mobile-fab-pill md:hidden"
+        type="button"
+        onClick={() => openAddExpenseModal()}
+        className="mobile-fab-pill mobile-only-flex"
         title="Add Expense"
       >
         <Plus size={16} strokeWidth={2} />

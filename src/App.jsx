@@ -8,6 +8,7 @@ import { MobileMoreDrawer } from './components/MobileMoreDrawer';
 import { OnboardingModal } from './components/OnboardingModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { QuickAddExpenseModal } from './components/QuickAddExpenseModal';
+import { ExpenseDetailModal } from './components/ExpenseDetailModal';
 import { TaskModal } from './components/TaskModal';
 import { BudgetModal } from './components/BudgetModal';
 import { DownloadReportModal } from './components/DownloadReportModal';
@@ -60,6 +61,7 @@ const MainContent = () => {
       {/* Overlays & Modals */}
       <OnboardingModal />
       <GlobalSearchModal />
+      <ExpenseDetailModal />
       <QuickAddExpenseModal />
       <TaskModal />
       <BudgetModal />

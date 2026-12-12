@@ -17,15 +17,7 @@ export const Toast = () => {
   const { Icon, color } = config;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 24,
-        right: 24,
-        zIndex: 9999,
-        pointerEvents: 'none',
-      }}
-    >
+    <div className="toast-container">
       <div
         className="toast"
         role="alert"

@@ -76,6 +76,12 @@ export const Sidebar = ({ closeMobileSidebar }) => {
         <div
           className="sidebar-user-row"
           onClick={() => handleNav('profile')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleNav('profile');
+            }
+          }}
           title="View & Edit Profile"
           role="button"
           tabIndex={0}

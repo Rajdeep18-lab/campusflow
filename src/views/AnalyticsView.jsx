@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   TrendingUp,
   AlertCircle,
   Check,
   FileText,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp, getLocalDateStr } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
 
 export const AnalyticsView = () => {
@@ -13,26 +13,49 @@ export const AnalyticsView = () => {
     expenses,
     todos,
     monthlyBudget,
-    budgetUsagePercent,
-    remainingBudget,
     taskCompletionPercent,
     formatCurrency,
     setIsReportModalOpen,
     customCategories,
-    profile,
+    theme,
   } = useApp();
 
-  const isDark = profile?.theme === 'dark';
-  const now = new Date();
-  const currentDay = now.getDate();
-  const currentMonthNum = now.getMonth();
-  const currentYear = now.getFullYear();
-  const daysInMonth = new Date(currentYear, currentMonthNum + 1, 0).getDate();
-  const daysRemaining = Math.max(daysInMonth - currentDay, 0);
+  const isDark = theme === 'dark';
+  const todayStr = getLocalDateStr();
+  const currentMonthKey = todayStr.substring(0, 7);
+  const currentDayOfMonth = new Date().getDate();
 
-  const monthName = now.toLocaleDateString('en-IN', { month: 'long' });
-  const monthLabel = `1–${currentDay} ${monthName} ${currentYear}`;
-  const monthPrefix = `${currentYear}-${String(currentMonthNum + 1).padStart(2, '0')}`;
+  // Build selectable month list (current month + any month present in expenses)
+  const monthOptions = useMemo(() => {
+    const keys = new Set([currentMonthKey]);
+    expenses.forEach(e => {
+      if (e.date && /^\d{4}-\d{2}/.test(e.date)) {
+        keys.add(e.date.substring(0, 7));
+      }
+    });
+    return Array.from(keys)
+      .sort((a, b) => b.localeCompare(a))
+      .map(key => {
+        const [y, m] = key.split('-').map(Number);
+        const label = new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        return { key, label };
+      });
+  }, [expenses, currentMonthKey]);
+
+  const [selectedMonthKey, setSelectedMonthKey] = useState(currentMonthKey);
+  const activeMonthKey = monthOptions.some(m => m.key === selectedMonthKey) ? selectedMonthKey : currentMonthKey;
+
+  const [selYear, selMonthNum] = activeMonthKey.split('-').map(Number);
+  const isCurrentMonth = activeMonthKey === currentMonthKey;
+  const daysInMonth = new Date(selYear, selMonthNum, 0).getDate();
+  const activeDayLimit = isCurrentMonth ? currentDayOfMonth : daysInMonth;
+  const daysRemaining = isCurrentMonth ? Math.max(daysInMonth - activeDayLimit, 0) : 0;
+
+  const selDateObj = new Date(selYear, selMonthNum - 1, 1);
+  const monthName = selDateObj.toLocaleDateString('en-IN', { month: 'long' });
+  const monthShort = selDateObj.toLocaleDateString('en-IN', { month: 'short' });
+  const monthLabel = `1–${activeDayLimit} ${monthName} ${selYear}`;
+  const monthPrefix = activeMonthKey;
 
   // Month transactions
   const monthExpenses = useMemo(() => {
@@ -43,13 +66,15 @@ export const AnalyticsView = () => {
     return monthExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
   }, [monthExpenses]);
 
-  const dailyAvg = currentDay > 0 ? Math.round(monthTotal / currentDay) : 0;
+  const dailyAvg = activeDayLimit > 0 ? Math.round(monthTotal / activeDayLimit) : 0;
+  const selectedRemainingBudget = monthlyBudget > 0 ? monthlyBudget - monthTotal : 0;
+  const selectedBudgetUsagePercent = monthlyBudget > 0 ? Math.min(Math.round((monthTotal / monthlyBudget) * 100), 100) : 0;
 
   // Daily bars data
   const { dailyBars, maxDayVal, highestDay } = useMemo(() => {
     let max = 0;
     let highest = { day: 1, amount: 0 };
-    const bars = Array.from({ length: currentDay }, (_, i) => {
+    const bars = Array.from({ length: activeDayLimit }, (_, i) => {
       const dayNum = i + 1;
       const dateKey = `${monthPrefix}-${String(dayNum).padStart(2, '0')}`;
       const amount = expenses
@@ -59,7 +84,7 @@ export const AnalyticsView = () => {
       if (amount > max) max = amount;
       if (amount > highest.amount) highest = { day: dayNum, amount };
 
-      return { day: dayNum, amount, isToday: dayNum === currentDay };
+      return { day: dayNum, amount, isToday: isCurrentMonth && dayNum === currentDayOfMonth };
     });
 
     return {
@@ -67,7 +92,7 @@ export const AnalyticsView = () => {
       maxDayVal: Math.max(max, 400),
       highestDay: highest,
     };
-  }, [expenses, currentDay, monthPrefix]);
+  }, [expenses, activeDayLimit, monthPrefix, isCurrentMonth, currentDayOfMonth]);
 
   // Zero-spending days
   const zeroSpendDays = useMemo(() => {
@@ -125,7 +150,9 @@ export const AnalyticsView = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <select
             className="form-input"
-            defaultValue={monthName}
+            value={activeMonthKey}
+            onChange={(e) => setSelectedMonthKey(e.target.value)}
+            aria-label="Select month for analytics"
             style={{
               height: 34,
               padding: '0 10px',
@@ -138,7 +165,9 @@ export const AnalyticsView = () => {
               color: 'var(--text-primary)',
             }}
           >
-            <option value={monthName}>{monthName} {currentYear}</option>
+            {monthOptions.map(opt => (
+              <option key={opt.key} value={opt.key}>{opt.label}</option>
+            ))}
           </select>
 
           <button
@@ -148,15 +177,10 @@ export const AnalyticsView = () => {
             style={{
               height: 34,
               padding: '0 14px',
-              borderRadius: 'var(--radius-control)',
               fontSize: '0.8125rem',
-              fontWeight: 500,
-              background: 'var(--accent)',
-              color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              cursor: 'pointer',
             }}
           >
             <FileText size={14} />
@@ -185,7 +209,7 @@ export const AnalyticsView = () => {
             {formatCurrency(dailyAvg)}
           </div>
           <div className="summary-hint">
-            {highestDay.amount > 0 ? `Highest day: ${formatCurrency(highestDay.amount)} on ${highestDay.day} ${now.toLocaleDateString('en-IN', { month: 'short' })}` : 'No expenses yet'}
+            {highestDay.amount > 0 ? `Highest day: ${formatCurrency(highestDay.amount)} on ${highestDay.day} ${monthShort}` : 'No expenses yet'}
           </div>
         </div>
 
@@ -193,7 +217,7 @@ export const AnalyticsView = () => {
         <div className="summary-cell">
           <div className="summary-label">Budget used</div>
           <div className="summary-number num">
-            {monthlyBudget > 0 ? `${budgetUsagePercent}%` : '—'}
+            {monthlyBudget > 0 ? `${selectedBudgetUsagePercent}%` : '—'}
           </div>
           {monthlyBudget > 0 && (
             <div style={{
@@ -207,13 +231,13 @@ export const AnalyticsView = () => {
               <div style={{
                 height: '100%',
                 borderRadius: 2,
-                width: `${Math.min(budgetUsagePercent, 100)}%`,
+                width: `${Math.min(selectedBudgetUsagePercent, 100)}%`,
                 background: 'var(--accent)',
               }} />
             </div>
           )}
           <div className="summary-hint">
-            {monthlyBudget > 0 ? `${formatCurrency(remainingBudget)} remaining` : 'Set in Settings'}
+            {monthlyBudget > 0 ? `${formatCurrency(selectedRemainingBudget)} remaining` : 'Set in Settings'}
           </div>
         </div>
 
@@ -350,12 +374,12 @@ export const AnalyticsView = () => {
                   marginTop: 4,
                 }}>
                   <span>1</span>
-                  {currentDay >= 5 && <span>5</span>}
-                  {currentDay >= 10 && <span>10</span>}
-                  {currentDay >= 15 && <span>15</span>}
-                  {currentDay >= 20 && <span>20</span>}
-                  {currentDay >= 25 && <span>25</span>}
-                  <span>{currentDay}</span>
+                  {activeDayLimit >= 5 && <span>5</span>}
+                  {activeDayLimit >= 10 && <span>10</span>}
+                  {activeDayLimit >= 15 && <span>15</span>}
+                  {activeDayLimit >= 20 && <span>20</span>}
+                  {activeDayLimit >= 25 && <span>25</span>}
+                  <span>{activeDayLimit}</span>
                 </div>
               </div>
             </div>
@@ -444,10 +468,10 @@ export const AnalyticsView = () => {
 
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <div style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }} className="num">
-                {monthlyBudget > 0 ? `${budgetUsagePercent}%` : 'No budget set'}
+                {monthlyBudget > 0 ? `${selectedBudgetUsagePercent}%` : 'No budget set'}
               </div>
               <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }} className="num">
-                {monthlyBudget > 0 ? `${formatCurrency(remainingBudget)} left` : 'Set a spending limit'}
+                {monthlyBudget > 0 ? `${formatCurrency(selectedRemainingBudget)} left` : 'Set a spending limit'}
               </span>
             </div>
 
@@ -463,8 +487,8 @@ export const AnalyticsView = () => {
               <div style={{
                 height: '100%',
                 borderRadius: 4,
-                width: `${Math.min(budgetUsagePercent, 100)}%`,
-                background: budgetUsagePercent > 90 ? 'var(--danger)' : 'var(--accent)',
+                width: `${Math.min(selectedBudgetUsagePercent, 100)}%`,
+                background: selectedBudgetUsagePercent > 90 ? 'var(--danger)' : 'var(--accent)',
                 transition: 'width 0.4s ease',
               }} />
             </div>
@@ -519,7 +543,7 @@ export const AnalyticsView = () => {
                 <Check size={16} strokeWidth={1.75} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
                 <div style={{ fontSize: '0.8125rem', color: 'var(--text-primary)', lineHeight: 1.45 }}>
                   {zeroSpendDays.length > 0 ? (
-                    <>You have had {zeroSpendDays.length} day{zeroSpendDays.length > 1 ? 's' : ''} with no spending ({zeroSpendDays.slice(0, 3).join(', ')} {now.toLocaleDateString('en-IN', { month: 'short' })}).</>
+                    <>You have had {zeroSpendDays.length} day{zeroSpendDays.length > 1 ? 's' : ''} with no spending ({zeroSpendDays.slice(0, 3).join(', ')} {monthShort}).</>
                   ) : (
                     <>You have recorded expenses on every active day so far this month.</>
                   )}
