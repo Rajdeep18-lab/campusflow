@@ -1,356 +1,145 @@
-# 🎓 CampusFlow
+<div align="center">
 
-### **Minimalist Student Expense Tracker, Budget Planner & Personal Task Management System**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/logo/campusflow-logo-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="public/logo/campusflow-logo.svg" />
+  <img src="public/logo/campusflow-logo.svg" alt="CampusFlow" width="260" />
+</picture>
 
-[![Live Demo on Vercel](https://img.shields.io/badge/Production_Vercel-🚀_campusflow--sepia.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://campusflow-sepia.vercel.app)
-[![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Demo-22C55E?style=for-the-badge&logo=github&logoColor=white)](https://rajdeep18-lab.github.io/campusflow/)
+### Every rupee, every deadline, on one calm ledger.
+
+A modern, offline-first student expense tracker, budget runway forecaster, and daily productivity manager built with the **Ledger & Margin** design system and **Rising Rules** brand identity.
+
+[![Live Demo on Vercel](https://img.shields.io/badge/Live_Demo-campusflow--sepia.vercel.app-9E3F0C?style=for-the-badge&logo=vercel&logoColor=white)](https://campusflow-sepia.vercel.app)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Rajdeep18--lab%2Fcampusflow-1D1B16?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Rajdeep18-lab/campusflow)
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Vite 8](https://img.shields.io/badge/Vite-8.2-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Firebase](https://img.shields.io/badge/Firebase-v13.3-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2F6B4F?style=for-the-badge)](LICENSE)
+
+<br />
+
+<img src="docs/campusflow-preview.png" alt="CampusFlow — Ledger & Margin Student Finance Preview" width="100%" />
+
+</div>
 
 ---
 
-## 🔗 Live Deployments & Repository Links
+## Visual Preview
 
-- 🌐 **Primary Production Deployment (Vercel)**: [https://campusflow-sepia.vercel.app](https://campusflow-sepia.vercel.app)
-- 🌐 **Alternative Live Mirror (GitHub Pages)**: [https://rajdeep18-lab.github.io/campusflow/](https://rajdeep18-lab.github.io/campusflow/)
-- 💻 **Source Code Repository**: [https://github.com/Rajdeep18-lab/campusflow](https://github.com/Rajdeep18-lab/campusflow)
-- 📚 **Comprehensive Documentation Hub**:
-  - [College Project Academic Report (`docs/PROJECT_REPORT.md`)](docs/PROJECT_REPORT.md)
-  - [System Architecture & State Flow (`docs/SYSTEM_ARCHITECTURE.md`)](docs/SYSTEM_ARCHITECTURE.md)
-  - [Firebase Integration & Security Rules (`docs/FIREBASE_INTEGRATION.md`)](docs/FIREBASE_INTEGRATION.md)
-  - [Complete Feature Specification Inventory (`docs/FEATURES.md`)](docs/FEATURES.md)
+### Unified Overview & Budget Runway
 
----
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" alt="CampusFlow Unified Overview Dashboard" width="100%" />
+</p>
 
-## 📖 Table of Contents
+### Desktop & Mobile Gallery
 
-- [A. Project Introduction](#a-project-introduction)
-- [B. Project Objectives](#b-project-objectives)
-- [C. Technology Stack](#c-technology-stack)
-- [D. Firebase Integration Architecture](#d-firebase-integration-architecture)
-- [E. Application Architecture & Data Flow](#e-application-architecture--data-flow)
-- [F. Major Application Modules](#f-major-application-modules)
-- [G. Monthly PDF Report Generation](#g-monthly-pdf-report-generation)
-- [H. Security & Data Management](#h-security--data-management)
-- [I. Responsive Design & User Experience](#i-responsive-design--user-experience)
-- [J. Visual Showcase & Screenshots](#j-visual-showcase--screenshots)
-- [K. Deployment and Live URLs](#k-deployment-and-live-urls)
-- [L. Installation and Local Setup Guide](#l-installation-and-local-setup-guide)
-- [License & Author](#license--author)
-
----
-
-## A. Project Introduction
-
-### What is CampusFlow?
-**CampusFlow** is an offline-first, client-driven SaaS personal management platform engineered specifically for university and college students. It solves the fragmentation between financial budgeting and academic scheduling by unifying real-time expense tracking, monthly budget enforcement, assignment deadline management, interactive visual calendars, expense analytics, and client-side monthly PDF financial report generation into one responsive web interface.
-
-### Why was it developed?
-Students live on fixed, limited allowances (parental stipends, part-time earnings, or scholarships) and operate under strict academic deadlines. Mainstream finance apps target salaried professionals with credit cards, investment portfolios, and invasive SMS scraping requirements. On the other hand, student todo applications ignore financial discipline entirely. Students are left juggling spreadsheets, generic todo lists, and manual notebooks.
-
-### How does CampusFlow solve this?
-CampusFlow eliminates context switching with a single intuitive workflow:
-1. **Immediate Expense Logging**: Categorize food, books, travel, mess, hostel rent, and recharge in seconds with localized currency support.
-2. **Proactive Budget Warnings**: Real-time visual progress bars alert students when they reach 75%, 90%, or 100% of their monthly budget.
-3. **Integrated Academic Deadlines**: Track assignments, lab records, and exams with priority badges (High, Medium, Low) and confetti celebrations upon completion.
-4. **Offline Resilience with Cloud Sync**: Instant local persistence via `localStorage` paired with cryptographic UID isolation and Firebase cloud synchronization.
-
----
-
-## B. Project Objectives
-
-- 💰 **Student Expense Tracking**: Enable instantaneous capture of day-to-day expenditures categorized by campus spending habits.
-- 🎯 **Monthly Budget Enforcement**: Provide dynamic budget utilization metrics and burn-rate calculations to prevent end-of-month insolvency.
-- 📅 **Task & Time Management**: Enable students to organize assignments, project milestones, and exam prep alongside financial timelines.
-- 📊 **Expense Analytics**: Deliver clear visual charts (category doughnut charts, monthly trends, weekly spending bars) powered by Chart.js.
-- 📄 **Monthly PDF Financial Statements**: Enable one-click client-side generation of professional A4 expense reports using `jsPDF` and `jspdf-autotable`.
-- 🔐 **Secure User Authentication**: Provide safe Email/Password and Google sign-in workflows via the Firebase Authentication SDK.
-- 👤 **Personalized User Profiles**: Manage profile avatars (Base64 storage), display names, registration metadata, and security settings.
-- ⚙️ **Centralized Customization**: Provide theme switching (Light / Dark mode), currency selection (INR ₹, USD $, EUR €, etc.), date formatting, and JSON backup/restore.
-
----
-
-## C. Technology Stack
-
-### Frontend Core
-- **[React 19 (v19.2.8)](https://react.dev/)**: Latest React runtime utilizing functional components, custom hooks, and the Context API.
-- **[JavaScript (ES6+)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)**: Clean, modern asynchronous JavaScript modules.
-- **[Tailwind CSS (v4.3.3)](https://tailwindcss.com/)**: Modern utility-first CSS framework configured with custom CSS design tokens.
-- **[Vite 8 (v8.2.0)](https://vite.dev/)**: High-speed ES module bundler and development server.
-- **[Lucide React (v1.28.0)](https://lucide.dev/)**: Lightweight, accessible SVG icon library.
-
-### Backend & Cloud Services
-- **[Firebase Authentication (v13.3.0)](https://firebase.google.com/docs/auth)**: Secure user sign-up, sign-in, password reset, and session observer.
-- **[Cloud Firestore (v13.3.0)](https://firebase.google.com/docs/firestore)**: Flexible NoSQL cloud database used for cross-device backup and atomic batch synchronization.
-- **Firebase Web SDK**: Official modular SDK.
-
-### Utility & Enhancement Libraries
-- **HTML5 Web Storage API (`localStorage`)**: UID-scoped local storage for instant offline access.
-- **[Chart.js (v4.5.1)](https://www.chartjs.org/) & [react-chartjs-2 (v5.3.1)](https://react-chartjs-2.js.org/)**: Canvas-based interactive data visualizations.
-- **[jsPDF (v4.2.1)](https://github.com/parallax/jsPDF) & [jspdf-autotable (v5.0.9)](https://github.com/simonbengtsson/jsPDF-AutoTable)**: Zero-server client-side PDF document assembly.
-- **[Canvas Confetti (v1.9.4)](https://github.com/catdad/canvas-confetti)**: Micro-interaction animations for task completion milestones.
-- **[vite-plugin-pwa (v1.3.0)](https://vite-pwa-org.netlify.app/)**: Progressive Web Application manifest, offline indicators, and service worker caching.
-
----
-
-## D. Firebase Integration Architecture
-
-Firebase provides identity management and optional cloud backup while maintaining CampusFlow's offline-first architecture.
-
-### 1. Firebase Services Used
-- **Firebase Authentication**: Manages identity lifecycle (Email/Password credentials, Google Sign-in popup, and secure token issuance).
-- **Cloud Firestore**: Stores document snapshots of user profiles, budgets, expenses, and tasks organized under a multi-tenant hierarchy.
-
-### 2. Authentication Workflow
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Student as Student
-    participant AuthView as AuthView.jsx
-    participant AuthContext as AuthContext.jsx
-    participant FirebaseAuth as Firebase Auth SDK
-    participant Firestore as Cloud Firestore
-    
-    Student->>AuthView: Enters Email & Password
-    AuthView->>AuthContext: signup() or login()
-    AuthContext->>FirebaseAuth: signInWithEmailAndPassword()
-    FirebaseAuth-->>AuthContext: UserCredential (uid, email, tokens)
-    AuthContext->>AuthContext: onAuthStateChanged triggers setCurrentUser(user)
-    AuthContext->>Firestore: migrateLocalDataToFirestore(uid, localData)
-    Firestore-->>AuthContext: Sync confirmation
-    AuthContext-->>AuthView: Auth state resolved
-    AuthView-->>Student: Displays DashboardView
-```
-
-- **Session Persistence**: Initialized in `AuthContext.jsx` via `onAuthStateChanged()`. Auth tokens are stored securely in browser IndexedDB, persisting across page reloads and browser restarts.
-- **Password Reset**: Calls `sendPasswordResetEmail()` to securely send an out-of-band reset link directly to the student's email.
-- **Google OAuth**: One-tap popup integration designed for university and Gmail addresses.
-
-### 3. Cloud Firestore Database Hierarchy
-All documents are partitioned under the authenticated student's unique identifier (`uid`):
-
-```
-/users/{uid}                              (Root user document: email, createdAt, migratedAt)
-  ├── profile/info                        (Name, avatarUrl, theme, isOnboarded)
-  ├── settings/budget                     (monthlyBudget, currency, updatedAt)
-  ├── expenses/{expenseId}                (id, title, amount, category, date, paymentMethod)
-  └── todos/{todoId}                      (id, title, priority, dueDate, completed)
-```
-
-### 4. Firestore Security & UID Isolation
-Data integrity is maintained using declarative Firestore security rules that verify authentication and enforce ownership:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}
-```
-
----
-
-## E. Application Architecture & Data Flow
-
-CampusFlow follows a unidirectional data flow pattern powered by React's Context API.
-
-```mermaid
-graph TD
-    UserEvent([User Action: Add Expense / Complete Task]) --> ViewComp[Active View Component]
-    ViewComp --> ActionDispatch[AppContext Dispatch Function]
-    
-    subgraph Synchronous_Cache [Zero-Latency Synchronous Updates]
-        ActionDispatch --> ReactState[React State Update: setExpenses / setTodos]
-        ReactState --> LocalStorageSync[Commit to UID-Scoped LocalStorage]
-        LocalStorageSync --> UIReRender[Instant UI Re-render & Toast Feedback]
-    end
-    
-    subgraph Asynchronous_Cloud [Decoupled Cloud Synchronization]
-        ActionDispatch -.->|Async Network Batch| FirestoreSync[Cloud Firestore Update]
-    end
-```
-
-### State Management Separation
-- **`AuthContext.jsx`**: Holds identity, session status, user profile metadata, and authentication methods.
-- **`AppContext.jsx`**: Manages all functional state: transactions, tasks, budget limits, current view routing (`activePage`), user preferences, and global toast notifications.
-- **LocalStorage UID Partitioning**: Ensures multiple students using the same browser profile never see each other's financial or task data.
-
----
-
-## F. Major Application Modules
-
-### 1. Overview / Dashboard (`DashboardView.jsx`)
-The command center displaying month-to-date total spend, remaining budget, burn-rate metrics, dynamic budget progress bars, pending urgent tasks, and quick navigation shortcuts.
-
-### 2. Expenses Management (`ExpenseView.jsx` & `QuickAddExpenseModal.jsx`)
-Full-featured expense tracker with search filtering, multi-category selection, sorting by amount/date, and inline editing or deletion of transactions.
-
-### 3. Budget Tracking (`BudgetModal.jsx`)
-Enables students to set a realistic monthly spending limit. Features progressive visual alerts that transition from forest green to amber and warning crimson as thresholds are approached.
-
-### 4. Task / Todo Management (`TodoView.jsx` & `TaskModal.jsx`)
-Academic task manager supporting deadline dates, priority classifications (*High*, *Medium*, *Low*), filter tabs (*All*, *Today*, *Pending*, *Completed*), and confetti rewards.
-
-### 5. Interactive Calendar View (`CalendarView.jsx`)
-Monthly visual grid mapping daily expense sums and task deadlines onto dates, complemented by a day-detail flyout inspector.
-
-### 6. Expense Analytics (`AnalyticsView.jsx`)
-Visual intelligence dashboard rendering category distribution doughnut charts, weekly expense histograms, and automated savings recommendations.
-
-### 7. Monthly PDF Financial Reports (`pdfGenerator.js` & `DownloadReportModal.jsx`)
-Client-side PDF compilation producing branded, printable A4 statements summarizing monthly expenses, budget utilization, category breakdowns, and transaction ledgers.
-
-### 8. User Profile Management (`ProfileView.jsx`)
-Identity management page allowing students to view account credentials, update display names, customize profile avatars (Base64), inspect creation timestamps, and change passwords.
-
-### 9. Application Settings (`SettingsView.jsx`)
-Central hub for localization preferences (currency, date format, starting day of week), visual theme mode (Light, Dark, System), notification toggles, and JSON backup/restore.
-
-### 10. Authentication System (`AuthView.jsx` & `AuthContext.jsx`)
-Complete credential management interface supporting registration, sign-in, password reset, and session recovery with user-friendly error translations.
-
-### 11. Responsive Navigation System
-- **Desktop Sidebar (`Sidebar.jsx`)**: 232px persistent navigation bar with active state pills, quick "+ Expense" button, and user status footer.
-- **Mobile Bottom Navigation (`BottomNav.jsx`)**: Fixed 5-tab bar (*Overview*, *Expenses*, *Tasks*, *Calendar*, *More*) with safe-area padding.
-- **Mobile More Drawer (`MobileMoreDrawer.jsx`)**: Slide-up bottom sheet granting mobile access to Analytics, Profile, Settings, Account info, and Logout.
-
-### 12. Notification and Reminder System (`NotificationService.js`)
-Native Web Notifications API scheduler dispatching reminders for daily expense logging (8:00 PM), upcoming task deadlines, and budget threshold warnings, paired with synthetic audio feedback via the Web Audio API.
-
-### 13. Data Backup and Restore
-Export full user data into a portable timestamped JSON file (`campusflow_backup_YYYY-MM-DD.json`) or import an existing backup with automatic schema verification.
-
----
-
-## G. Monthly PDF Report Generation
-
-CampusFlow includes a dedicated client-side PDF generation engine implemented in `src/utils/pdfGenerator.js` using `jsPDF` and `jspdf-autotable`.
-
-```mermaid
-graph LR
-    Input[User selects Month & Year] --> Filter[Filter Expenses by YYYY-MM]
-    Filter --> Metrics[Compute Total Spent, Budget, Remaining %]
-    Metrics --> CategorySum[Aggregate Category Breakdown]
-    CategorySum --> jsPDFEngine[Initialize jsPDF A4 Document]
-    jsPDFEngine --> Header[Render Forest Green Branded Header]
-    Header --> SummaryCards[Draw 4 Metric Stat Boxes]
-    SummaryCards --> CategoryTable[Render AutoTable: Category Summary]
-    CategoryTable --> LedgerTable[Render AutoTable: Full Transaction Log]
-    LedgerTable --> Download[doc.save: campusflow_report_YYYY_MM.pdf]
-```
-
-### Key PDF Features
-- **Zero Server Overhead**: The PDF is assembled entirely in the client's browser, guaranteeing data privacy.
-- **A4 Document Structure**:
-  - Forest Green Header bar (`#1F4D3A`) with CampusFlow branding.
-  - Student details: Full Name, Registered Email, Generation Timestamp.
-  - 4 Summary Cards: Total Spent, Monthly Budget, Remaining Budget, Utilization %.
-  - Category Breakdown Table: Categorical totals, counts, and percentages.
-  - Granular Transaction Table: Full chronological ledger with alternating row striping (`#F7F5F0`).
-  - Automatic page numbering (`Page X of Y`).
-
----
-
-## H. Security & Data Management
-
-1. **Cryptographic UID Isolation**: LocalStorage keys are explicitly prefixed with the active Firebase `uid` (`campusflow_${uid}_*`).
-2. **Session Security**: Authentication tokens are securely managed by the Firebase Auth SDK in browser IndexedDB.
-3. **No Hardcoded Secrets**: All API keys in `.env` are client identifiers; data protection is enforced via Firestore security rules.
-4. **User-Controlled Data**: Students can export their full data profile to JSON or delete their account and associated records permanently at any time.
-
----
-
-## I. Responsive Design & User Experience
-
-CampusFlow incorporates a **Warm Neutral + Forest Green** design system.
-
-### Color Tokens
-
-| Token | Hex Value | Usage |
-| :--- | :--- | :--- |
-| **Forest Green (Primary)** | `#1F4D3A` | Brand accent, primary buttons, active nav pills |
-| **Forest Green Light** | `#E8F0EC` | Active pill background, selected badge fills |
-| **Canvas Background (Light)**| `#FBF9F4` | Clean paper-like light application background |
-| **Card Surface (Light)** | `#FFFFFF` | Primary card container surface |
-| **Border Neutral** | `#E4E0D6` | Subtle dividers and component borders |
-| **Canvas Background (Dark)** | `#121815` | Deep slate dark theme canvas |
-| **Card Surface (Dark)** | `#1B2420` | Elevated dark card surface |
-
-### Multi-Device Adaptability
-- **Desktop (`≥ 768px`)**: Fixed 232px left sidebar, multi-column dashboard grid, centered modal overlays.
-- **Mobile (`< 768px`)**: Sticky top header with active avatar link, fixed 5-tab bottom navigation, and a bottom sheet drawer for secondary pages.
-
----
-
-## J. Visual Showcase & Screenshots
-
-### Desktop Command Center
-![Desktop Overview](docs/screenshots/desktop_overview.png)
-*Figure 1: Desktop Overview showcasing financial metrics, monthly budget progress bar, and academic task stream.*
-
-### Mobile Interface Experience (Tested on 390 × 844)
-| Mobile Overview | Mobile More Drawer |
+| Expenses Ledger | Add Expense (Quick Command + Form) |
 | :---: | :---: |
-| ![Mobile Overview](docs/screenshots/mobile_overview.png) | ![Mobile More Drawer](docs/screenshots/mobile_more_drawer.png) |
-| *Figure 2: Mobile Dashboard View* | *Figure 3: 5th-Tab Mobile More Drawer* |
+| <img src="docs/screenshots/expenses.png" alt="Expenses Ledger" width="100%" /> | <img src="docs/screenshots/add-expense.png" alt="Add Expense Modal" width="100%" /> |
 
-| Mobile Profile | Mobile Settings |
+| Expense Detail Drawer | Spending Trends & Category Analytics |
 | :---: | :---: |
-| ![Mobile Profile](docs/screenshots/mobile_profile.png) | ![Mobile Settings](docs/screenshots/mobile_settings.png) |
-| *Figure 4: Mobile Profile Page* | *Figure 5: Mobile Application Settings* |
+| <img src="docs/screenshots/expense-details.png" alt="Expense Detail Drawer" width="100%" /> | <img src="docs/screenshots/analytics.png" alt="Expense Analytics Section" width="100%" /> |
+
+| Interactive Calendar | Tasks & Deadlines |
+| :---: | :---: |
+| <img src="docs/screenshots/calendar.png" alt="Calendar View" width="100%" /> | <img src="docs/screenshots/tasks.png" alt="Tasks and Deadlines" width="100%" /> |
+
+| Mobile Overview (390×844) | Mobile Navigation Drawer | Login Screen |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile Dashboard" width="240" /> | <img src="docs/screenshots/mobile-navigation.png" alt="Mobile Navigation Drawer" width="240" /> | <img src="docs/screenshots/login.png" alt="Login Screen" width="420" /> |
 
 ---
 
-## K. Deployment and Live URLs
+## About CampusFlow
 
-CampusFlow is deployed across modern cloud hosting infrastructures:
+College students manage fixed monthly allowances alongside tight academic schedules. Mainstream finance apps are built around credit cards, investment portfolios, and bank-SMS scraping, while standalone to-do apps ignore financial discipline altogether.
 
-- 🚀 **Primary Production (Vercel)**: [https://campusflow-sepia.vercel.app](https://campusflow-sepia.vercel.app)
-  - Configured with `vercel.json` for SPA rewrites:
-    ```json
-    {
-      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-    }
-    ```
-- 🌐 **Mirror Deployment (GitHub Pages)**: [https://rajdeep18-lab.github.io/campusflow/](https://rajdeep18-lab.github.io/campusflow/)
-- 📦 **Git Remote**: `origin https://github.com/Rajdeep18-lab/campusflow.git`
+**CampusFlow** brings both onto one calm, distraction-free ledger:
+
+- **Zero-friction capture**: Log an expense with natural language (e.g., `240 canteen upi lunch with study group`) or structured fields.
+- **Runway clarity**: See how many days your remaining monthly budget will last at your current daily spending pace.
+- **Deadline visibility**: Track overdue, today, this-week, and upcoming academic tasks right next to daily spend.
+- **Offline-first privacy**: All entries persist immediately in UID-scoped `localStorage` with optional Firebase Authentication and Cloud Firestore backup.
 
 ---
 
-## L. Installation and Local Setup Guide
+## Features
 
-Follow these steps to run CampusFlow locally:
+- **Unified Overview & Financial Analytics**: Single-destination dashboard combining the 31-segment **Budget Runway** bar, daily pace vs. safe daily spend metrics, Chart.js daily spending trend bars with dashed safe-pace threshold, stacked category distribution, recent transactions, and monthly insights.
+- **Smart Expense Ledger**: Day-grouped timeline with search, sorting, horizontal category chip filters, mobile swipe-to-edit/delete, and a slide-over **Expense Detail Drawer** showing budget share, runway days affected, margin notes, and Edit / Duplicate / Delete actions.
+- **Natural-Language Quick Entry & Command Palette**: Parse amount, category, payment method, date, and title directly from text, plus a global `Ctrl/Cmd + K` Command Palette to search entries, tasks, pages, and quick actions.
+- **Monthly Budget Management**: Set or adjust monthly ceilings with live runway and safe-daily-spend previews before saving.
+- **Tasks & Deadlines**: List and Board views grouped by *Overdue*, *Today*, *This week*, *Later*, and *Completed*, with inline quick-add, priority levels (*High*, *Medium*, *Low*), and subject tags.
+- **Interactive Calendar**: Monthly grid displaying proportional daily spend circles and task deadline pills on desktop/tablet, plus a 7-day swipeable week strip and agenda on mobile.
+- **Custom Categories**: Create custom categories with selectable Lucide icons and theme-aware light/dark colors.
+- **Monthly PDF Statements**: Client-side A4 statement generation via `jsPDF` and `jspdf-autotable`, styled with the Rising Rules header, summary boxes, category breakdown, weekly summary, and itemized transaction log.
+- **JSON Backup & Restore**: Export complete user-scoped ledger data to JSON or restore from a backup file.
+- **Smart Notification Center & Sound Reminders**:
+  - In-app Notification Center accessible from the header bell with unread badges, read/unread grouping, mark-all-read, and click-to-navigate.
+  - Task reminders (*due today*, *due tomorrow*, *3 days before*, and *overdue*) plus configurable budget threshold alerts (`50%`, `75%`, `90%`, `100%`) triggered once per monthly period.
+  - Explicit permission explanation dialog before requesting browser notifications, Service Worker `notificationclick` navigation, and an optional Web Audio API reminder chime with separate volume control and preview button.
+- **PWA Installation & Offline Shell**: Installable standalone web app (`manifest.json` + Workbox service worker via `vite-plugin-pwa`), custom install banner, fallback install instructions modal for unsupported browsers, home-screen shortcuts, and update notifications.
+- **Paper Light, Ink Dark & System Themes**: WCAG AA-conscious color palette using self-hosted `Fraunces Variable` and `Inter Variable` typography across all screens and charts.
+- **Firebase Auth & Cloud Storage**: Email/Password authentication, password reset emails, profile updates, and UID-scoped Firestore data migration/storage.
 
-### 1. Prerequisites
-- **Node.js**: `v18.x` or `v20.x` installed ([https://nodejs.org](https://nodejs.org/))
-- **Package Manager**: `npm` (comes with Node) or `yarn` / `pnpm`
-- **Git**: Installed on your system
+---
 
-### 2. Clone the Repository
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **UI Framework** | React 19 (`19.2.8`), Vite 8 (`8.2.0`) |
+| **Styling & Typography** | Tailwind CSS v4 (`4.3.3`), `@fontsource-variable/fraunces`, `@fontsource-variable/inter` |
+| **Icons & Charts** | `lucide-react` (`1.28.0`), `chart.js` (`4.5.1`), `react-chartjs-2` (`5.3.1`) |
+| **Authentication & Cloud** | Firebase Authentication & Cloud Firestore (`firebase` `13.3.0`) |
+| **PDF & Micro-interactions** | `jspdf` (`4.2.1`), `jspdf-autotable` (`5.0.9`), `canvas-confetti` (`1.9.4`) |
+| **PWA & Offline Caching** | `vite-plugin-pwa` (`1.3.0`), `workbox-window` (`7.4.1`), Web Audio API, Web Notifications API |
+| **Linting & Deployment** | `oxlint` (`1.75.0`), Vercel (SPA routing via `vercel.json`) |
+
+---
+
+## Installation
+
+### Prerequisites
+
+- **Node.js** `18+` or `20+`
+- **npm** (included with Node.js)
+
+### Local Setup
+
 ```bash
+# 1. Clone the repository
 git clone https://github.com/Rajdeep18-lab/campusflow.git
 cd campusflow
-```
 
-### 3. Install Dependencies
-```bash
+# 2. Install dependencies
 npm install
+
+# 3. Configure environment variables (optional for local fallback, required for Firebase sync)
+cp .env.example .env
+
+# 4. Start the development server
+npm run dev
+
+# 5. Build for production
+npm run build
+
+# 6. Preview the production build locally
+npm run preview
 ```
 
-### 4. Configure Environment Variables
-Copy `.env.example` to create your local `.env`:
-```bash
-cp .env.example .env
-```
-Populate `.env` with your Firebase credentials (or leave defaults for local fallback mode):
+---
+
+## Environment Variables
+
+Copy [`.env.example`](.env.example) to `.env` and populate your Firebase Web App credentials from **Firebase Console → Project Settings**:
+
 ```env
-VITE_FIREBASE_API_KEY=your_actual_api_key_here
+VITE_FIREBASE_API_KEY=your_api_key_here
 VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your_project_id
 VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
@@ -359,26 +148,109 @@ VITE_FIREBASE_APP_ID=your_app_id
 VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
 ```
 
-### 5. Start the Development Server
-```bash
-npm run dev
-```
-Open your browser and navigate to `http://localhost:5173`.
+> `.env` and `.env*.local` are gitignored so credentials are never committed to the repository.
 
-### 6. Build for Production
-```bash
-npm run build
-```
-The optimized production bundle is compiled into the `dist/` directory.
+---
 
-### 7. Preview the Production Build
-```bash
-npm run preview
+## Project Structure
+
+```text
+campusflow/
+├── docs/
+│   ├── campusflow-preview.png        # GitHub repository social preview banner
+│   ├── screenshots/                  # Verified desktop & mobile screenshots
+│   │   ├── dashboard.png
+│   │   ├── expenses.png
+│   │   ├── add-expense.png
+│   │   ├── expense-details.png
+│   │   ├── analytics.png
+│   │   ├── calendar.png
+│   │   ├── tasks.png
+│   │   ├── mobile-dashboard.png
+│   │   ├── mobile-navigation.png
+│   │   └── login.png
+│   ├── FEATURES.md
+│   ├── FIREBASE_INTEGRATION.md
+│   ├── PROJECT_REPORT.md
+│   └── SYSTEM_ARCHITECTURE.md
+├── public/
+│   ├── logo/                         # Rising Rules SVG & transparent PNG brand assets
+│   │   ├── campusflow-icon.svg
+│   │   ├── campusflow-icon-dark.svg
+│   │   ├── campusflow-icon.png
+│   │   ├── campusflow-logo.svg
+│   │   ├── campusflow-logo-dark.svg
+│   │   └── campusflow-logo.png
+│   ├── favicon.svg / favicon.ico / favicon-16.png / favicon-32.png
+│   ├── apple-touch-icon.png
+│   ├── icon-192.png / icon-512.png / icon-192-maskable.png / icon-512-maskable.png
+│   ├── og-image.png
+│   ├── manifest.json
+│   └── sw-notifications.js           # Service worker notificationclick handler
+├── src/
+│   ├── components/
+│   │   ├── brand/BrandLogo.jsx       # Rising Rules SVG & lockup components
+│   │   ├── shell/                    # NavRail, CommandBar, ContextRail, MobileTabBar
+│   │   ├── ui/Portal.jsx
+│   │   ├── BudgetModal.jsx
+│   │   ├── DownloadReportModal.jsx
+│   │   ├── ExpenseDetailDrawer.jsx
+│   │   ├── GlobalSearchModal.jsx
+│   │   ├── MobileMoreDrawer.jsx
+│   │   ├── NotificationCenter.jsx
+│   │   ├── NotificationPermissionModal.jsx
+│   │   ├── OnboardingModal.jsx
+│   │   ├── PWAInstallBanner.jsx
+│   │   ├── PWAInstallModal.jsx
+│   │   ├── PWAStatus.jsx
+│   │   ├── QuickAddExpenseModal.jsx
+│   │   └── TaskModal.jsx
+│   ├── context/
+│   │   ├── AppContext.jsx            # Ledger state, runway, notifications & preferences
+│   │   └── AuthContext.jsx           # Firebase Authentication lifecycle
+│   ├── firebase/
+│   │   ├── config.js
+│   │   └── firestore.js
+│   ├── hooks/
+│   │   ├── useCountUp.js
+│   │   └── useFocusTrap.js
+│   ├── services/
+│   │   └── NotificationService.js    # Task reminders, budget thresholds & dedup engine
+│   ├── utils/
+│   │   ├── authUtils.js
+│   │   ├── categoryColors.js
+│   │   ├── expenseParser.js
+│   │   ├── pdfGenerator.js
+│   │   ├── runwayUtils.js
+│   │   └── soundUtils.js             # Web Audio API reminder chime
+│   ├── views/
+│   │   ├── AuthView.jsx
+│   │   ├── CalendarView.jsx
+│   │   ├── DashboardView.jsx         # Unified Overview + Analytics
+│   │   ├── ExpenseView.jsx
+│   │   ├── ProfileView.jsx
+│   │   ├── SettingsView.jsx
+│   │   └── TodoView.jsx
+│   ├── App.jsx
+│   ├── index.css                     # Ledger & Margin theme tokens & responsive styles
+│   └── main.jsx
+├── index.html
+├── package.json
+├── vercel.json
+└── vite.config.js
 ```
 
 ---
 
-## License & Author
+## Future Improvements
 
-- **Author**: [Rajdeep18-lab](https://github.com/Rajdeep18-lab)
-- **License**: This project is licensed under the [MIT License](LICENSE) – feel free to use, modify, and build upon this software for educational and personal projects.
+- Recurring monthly expenses (e.g., mess fees, hostel rent, and transit passes) with one-tap confirmation.
+- Real-time bidirectional Cloud Firestore listeners for multi-device instant sync.
+- CSV export alongside monthly PDF statements and JSON backups.
+- Optional Google OAuth provider configuration guide for campus Gmail accounts.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Rajdeep.

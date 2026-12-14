@@ -863,7 +863,7 @@ export const AppProvider = ({ children }) => {
   };
 
   // ── Custom Category Handlers ──
-  const addCustomCategory = ({ name, iconName = 'Tag', light = '#1F4D3A', dark = '#5FA37F' }) => {
+  const addCustomCategory = ({ name, iconName = 'Tag', light = '#4C9A6A', dark = '#67B986' }) => {
     const trimmed = (name || '').trim();
     if (!trimmed) {
       showToast('Category name is required', 'danger');
