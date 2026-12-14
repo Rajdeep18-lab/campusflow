@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Check,
+  Plus,
 } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
+import { ContextRail } from '../components/shell/ContextRail';
+import { getCategoryColor } from '../utils/categoryColors';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -21,6 +25,8 @@ export const CalendarView = () => {
     toggleTodoCompleted,
     formatCurrency,
     preferences,
+    customCategories,
+    theme,
   } = useApp();
 
   const isMondayFirst = preferences?.firstDayOfWeek !== 'Sunday';
@@ -33,422 +39,521 @@ export const CalendarView = () => {
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
+  const todayStr = getLocalDateStr();
+  const pad = n => String(n).padStart(2, '0');
 
-  // Day offset calculation based on firstDayOfWeek
-  let firstDayIndex = new Date(year, month, 1).getDay(); // 0 is Sunday
+  let firstDayIndex = new Date(year, month, 1).getDay();
   if (isMondayFirst) {
     firstDayIndex = firstDayIndex === 0 ? 6 : firstDayIndex - 1;
   }
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayStr = getLocalDateStr();
 
-  const pad = (n) => String(n).padStart(2, '0');
-
-  // Month grid cells
   const calendarCells = [
     ...Array(firstDayIndex).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
   ];
 
-  // Per-day computed data
+  // Max daily spend in active month for circle scaling
+  const monthPrefix = `${year}-${pad(month + 1)}`;
+  const maxMonthDaySpend = useMemo(() => {
+    const byDay = {};
+    expenses.forEach(e => {
+      if (e.date && e.date.startsWith(monthPrefix)) {
+        byDay[e.date] = (byDay[e.date] || 0) + Number(e.amount || 0);
+      }
+    });
+    return Math.max(...Object.values(byDay), 1);
+  }, [expenses, monthPrefix]);
+
   const getDayData = (dateStr) => {
     const dayExp = expenses.filter(e => e.date === dateStr);
     const dayTodos = todos.filter(t => t.dueDate === dateStr);
     const totalSpent = dayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
-    return {
-      expenses: dayExp,
-      todos: dayTodos,
-      totalSpent,
-    };
+    return { expenses: dayExp, todos: dayTodos, totalSpent };
   };
 
   const selectedData = getDayData(selectedDateStr);
 
-  const formatSelectedDateTitle = (dateStr) => {
-    if (!dateStr) return '';
+  // Mobile 7-day week strip around selectedDateStr
+  const mobileWeekDays = useMemo(() => {
+    const base = new Date(selectedDateStr + 'T00:00:00');
+    const dayOfWeek = base.getDay();
+    const diffToStart = isMondayFirst ? (dayOfWeek === 0 ? -6 : 1 - dayOfWeek) : -dayOfWeek;
+    const start = new Date(base);
+    start.setDate(base.getDate() + diffToStart);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return {
+        dateStr: getLocalDateStr(d),
+        dayNum: d.getDate(),
+        shortName: d.toLocaleDateString('en-IN', { weekday: 'short' }),
+      };
+    });
+  }, [selectedDateStr, isMondayFirst]);
+
+  const shiftMonth = (delta) => {
+    const nextMonthDate = new Date(year, month + delta, 1);
+    setCurrentDate(nextMonthDate);
+    const nextMonthPrefix = `${nextMonthDate.getFullYear()}-${pad(nextMonthDate.getMonth() + 1)}`;
+    if (todayStr.startsWith(nextMonthPrefix)) {
+      setSelectedDateStr(todayStr);
+    } else {
+      setSelectedDateStr(`${nextMonthPrefix}-01`);
+    }
+  };
+
+  const shiftWeek = (deltaDays) => {
+    const d = new Date(selectedDateStr + 'T00:00:00');
+    d.setDate(d.getDate() + deltaDays);
+    const nextStr = getLocalDateStr(d);
+    setSelectedDateStr(nextStr);
+    setCurrentDate(new Date(d.getFullYear(), d.getMonth(), 1));
+  };
+
+  const formatSelectedTitle = (dateStr) => {
     const d = new Date(dateStr + 'T00:00:00');
     return d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   };
 
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {/* ── Page Header ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{
-            fontSize: '1.375rem',
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--text-primary)',
-            lineHeight: 1.25,
-            margin: 0,
-          }}>
-            Calendar
-          </h1>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 4, margin: 0 }}>
-            Deadlines and spending mapped across the month
-          </p>
-        </div>
-
-        {/* Legend + Navigation Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          {/* Legend */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--accent)' }} />
-              <span>Deadline</span>
+    <>
+      <div className="ledger-primary-col" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {/* ── Page Header ── */}
+        <div
+          className="margin-rule-bottom"
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 16,
+            paddingBottom: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div className="label-caps" style={{ marginBottom: 4 }}>
+              Monthly ledger &amp; deadlines
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#A06A15' }} />
-              <span>Spending</span>
-            </div>
-          </div>
-
-          {/* Month switcher */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button
-              onClick={() => setCurrentDate(new Date(year, month - 1, 1))}
-              className="btn-icon"
-              style={{ width: 26, height: 26 }}
-              aria-label="Previous month"
+            <h1
+              className="font-display"
+              style={{
+                fontSize: 'clamp(1.5rem, 2.4vw, 1.875rem)',
+                fontWeight: 500,
+                letterSpacing: '-0.02em',
+                color: 'var(--ink)',
+                lineHeight: 1.2,
+                margin: 0,
+              }}
             >
-              <ChevronLeft size={14} />
-            </button>
-            <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)', minWidth: 110, textAlign: 'center' }}>
               {MONTH_NAMES[month]} {year}
-            </span>
-            <button
-              onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
-              className="btn-icon"
-              style={{ width: 26, height: 26 }}
-              aria-label="Next month"
-            >
-              <ChevronRight size={14} />
-            </button>
+            </h1>
           </div>
 
-          {/* Today button */}
-          <button
-            onClick={() => {
-              const t = new Date();
-              setCurrentDate(t);
-              setSelectedDateStr(getLocalDateStr(t));
-            }}
-            className="btn btn-secondary"
-            style={{ height: 32, padding: '0 12px', fontSize: '0.75rem' }}
-          >
-            Today
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              className="btn-icon"
+              aria-label="Previous month"
+              style={{ border: '1px solid var(--line)', background: 'var(--surface)' }}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const t = new Date();
+                setCurrentDate(t);
+                setSelectedDateStr(getLocalDateStr(t));
+              }}
+              className="btn btn-secondary btn-compact"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              className="btn-icon"
+              aria-label="Next month"
+              style={{ border: '1px solid var(--line)', background: 'var(--surface)' }}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ── Main Layout: Calendar Grid (Left) + 300px Day Details (Right) ── */}
-      <div className="cal-layout-grid">
-        {/* Left Column: Calendar Grid Card */}
-        <div className="card" style={{ padding: '16px', minWidth: 0, overflow: 'hidden' }}>
-          {/* Weekday headers */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
-            textAlign: 'center',
-            marginBottom: 8,
-          }}>
+        {/* Tablet Collapsible Day Inspector */}
+        <ContextRail title={`Selected day · ${formatSelectedTitle(selectedDateStr)}`} collapsibleOnly>
+            <DayAgendaPanel
+              selectedDateStr={selectedDateStr}
+              todayStr={todayStr}
+              selectedData={selectedData}
+              formatSelectedTitle={formatSelectedTitle}
+              formatCurrency={formatCurrency}
+              openExpenseDetail={openExpenseDetail}
+              openAddExpenseModal={openAddExpenseModal}
+              openAddTaskModal={openAddTaskModal}
+              openEditTaskModal={openEditTaskModal}
+              toggleTodoCompleted={toggleTodoCompleted}
+              theme={theme}
+              customCategories={customCategories}
+            />
+          </ContextRail>
+
+        {/* ── Desktop & Tablet Month Grid (>= 640px) ── */}
+        <div className="hidden sm:block ledger-card" style={{ padding: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', marginBottom: 8 }}>
             {DAYS_OF_WEEK.map(d => (
-              <div key={d} style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', padding: '4px 0' }}>
-                {d}
-              </div>
+              <div key={d} className="label-caps" style={{ padding: '4px 0' }}>{d}</div>
             ))}
           </div>
 
-          {/* Calendar cell matrix */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: 4,
-          }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 }}>
             {calendarCells.map((day, idx) => {
               if (!day) {
-                return (
-                  <div
-                    key={`empty-${idx}`}
-                    className="cal-day-cell"
-                    style={{
-                      border: '1px solid transparent',
-                      background: 'transparent',
-                      cursor: 'default',
-                    }}
-                  />
-                );
+                return <div key={`empty-${idx}`} style={{ minHeight: 84 }} />;
               }
 
               const dateStr = `${year}-${pad(month + 1)}-${pad(day)}`;
-              const dayData = getDayData(dateStr);
+              const data = getDayData(dateStr);
               const isToday = dateStr === todayStr;
               const isSelected = dateStr === selectedDateStr;
 
+              // Scaled spend circle size (8px..22px)
+              const circleSize = data.totalSpent > 0
+                ? Math.round(8 + (data.totalSpent / maxMonthDaySpend) * 14)
+                : 0;
+
               return (
-                <div
+                <button
                   key={dateStr}
+                  type="button"
                   onClick={() => setSelectedDateStr(dateStr)}
-                  className="cal-day-cell"
+                  aria-label={`${formatSelectedTitle(dateStr)}${data.totalSpent > 0 ? `, spent ${formatCurrency(data.totalSpent)}` : ''}`}
+                  aria-pressed={isSelected}
                   style={{
-                    border: isSelected
-                      ? '2px solid var(--accent)'
-                      : '1px solid var(--border)',
-                    background: isSelected ? 'var(--accent-subtle)' : 'var(--bg-surface)',
+                    minHeight: 84,
+                    padding: 8,
+                    borderRadius: 'var(--radius-control)',
+                    border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
+                    background: isSelected ? 'var(--accent-soft)' : 'var(--bg)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    alignItems: 'stretch',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    minWidth: 0,
+                    overflow: 'hidden',
                   }}
                 >
-                  {/* Top: Day number */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                    {isToday ? (
-                      <span style={{
-                        width: 22,
-                        height: 22,
+                  {/* Top row: Day number + scaled spend circle */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                    <span
+                      className="tnum"
+                      style={{
+                        width: 24,
+                        height: 24,
                         borderRadius: '50%',
-                        background: 'var(--accent)',
-                        color: '#FFFFFF',
-                        display: 'flex',
+                        background: isToday ? 'var(--ink)' : 'transparent',
+                        color: isToday ? 'var(--bg)' : 'var(--ink)',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        lineHeight: 1,
-                        flexShrink: 0,
-                      }}>
-                        {day}
-                      </span>
-                    ) : (
-                      <span style={{
-                        fontSize: '0.75rem',
-                        fontWeight: isSelected ? 600 : 500,
-                        color: 'var(--text-primary)',
-                        paddingLeft: 2,
-                        flexShrink: 0,
-                      }}>
-                        {day}
-                      </span>
-                    )}
+                        fontSize: 12.5,
+                        fontWeight: isToday || isSelected ? 700 : 500,
+                      }}
+                    >
+                      {day}
+                    </span>
 
-                    {/* Desktop Spending tag */}
-                    {dayData.totalSpent > 0 && (
-                      <span className="desktop-only-flex" style={{
-                        alignItems: 'center',
-                        gap: 3,
-                        fontSize: '0.6875rem',
-                        fontWeight: 500,
-                        color: '#A06A15',
-                      }}>
-                        <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#A06A15' }} />
-                        <span className="num">{formatCurrency(dayData.totalSpent)}</span>
-                      </span>
+                    {circleSize > 0 && (
+                      <span
+                        title={formatCurrency(data.totalSpent)}
+                        style={{
+                          width: circleSize,
+                          height: circleSize,
+                          borderRadius: '50%',
+                          background: 'var(--accent)',
+                          opacity: 0.85,
+                          flexShrink: 0,
+                        }}
+                      />
                     )}
                   </div>
 
-                  {/* Desktop Deadline chips */}
-                  <div className="desktop-only" style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 2 }}>
-                    {dayData.todos.slice(0, 2).map(t => (
-                      <div
+                  {/* Bottom: Spend label + Deadline tags */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>
+                    {data.totalSpent > 0 && (
+                      <span className="tnum" style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--muted)' }}>
+                        {formatCurrency(data.totalSpent)}
+                      </span>
+                    )}
+                    {data.todos.slice(0, 2).map(t => (
+                      <span
                         key={t.id}
                         style={{
-                          fontSize: '0.625rem',
+                          fontSize: 10.5,
                           fontWeight: 500,
-                          padding: '2px 4px',
-                          borderRadius: 3,
-                          background: 'var(--accent-subtle)',
-                          color: 'var(--accent)',
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: 'var(--surface)',
+                          border: '1px solid var(--line)',
+                          color: t.completed ? 'var(--muted)' : 'var(--ink)',
+                          textDecoration: t.completed ? 'line-through' : 'none',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
-                          lineHeight: 1.2,
                         }}
                       >
                         {t.title}
-                      </div>
+                      </span>
                     ))}
-                    {dayData.todos.length > 2 && (
-                      <div style={{ fontSize: '0.625rem', color: 'var(--text-secondary)', paddingLeft: 2 }}>
-                        +{dayData.todos.length - 2} more
-                      </div>
+                    {data.todos.length > 2 && (
+                      <span style={{ fontSize: 10, color: 'var(--muted)' }}>
+                        +{data.todos.length - 2} more
+                      </span>
                     )}
                   </div>
-
-                  {/* Mobile Indicator Dots */}
-                  <div className="mobile-only-flex" style={{ alignItems: 'center', justifyContent: 'center', gap: 3, marginTop: 'auto' }}>
-                    {dayData.totalSpent > 0 && (
-                      <span
-                        style={{ width: 5, height: 5, borderRadius: '50%', background: '#A06A15', flexShrink: 0 }}
-                        title={`Spent ${formatCurrency(dayData.totalSpent)}`}
-                      />
-                    )}
-                    {dayData.todos.length > 0 && (
-                      <span
-                        style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }}
-                        title={`${dayData.todos.length} deadline(s)`}
-                      />
-                    )}
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
-        {/* Right Column: 300px Selected Day Details */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Header */}
-          <div>
-            <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {formatSelectedDateTitle(selectedDateStr)}
-            </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-              {selectedDateStr === todayStr ? 'Today' : selectedDateStr}
-            </div>
-          </div>
-
-          {/* Section: Spending */}
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 4 }}>
-              Spending
-            </div>
-            <div style={{
-              fontSize: '1.25rem',
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-              marginBottom: 10,
-            }} className="num">
-              {formatCurrency(selectedData.totalSpent)}
+        {/* ── Mobile Week Strip + Agenda (< 640px) ── */}
+        <div className="flex sm:hidden flex-col gap-3">
+          <div className="ledger-card" style={{ padding: '12px 10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <button type="button" onClick={() => shiftWeek(-7)} className="btn-icon" aria-label="Previous week">
+                <ChevronLeft size={16} />
+              </button>
+              <span className="label-caps" style={{ color: 'var(--ink)' }}>Week view</span>
+              <button type="button" onClick={() => shiftWeek(7)} className="btn-icon" aria-label="Next week">
+                <ChevronRight size={16} />
+              </button>
             </div>
 
-            {selectedData.expenses.length === 0 ? (
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-                No expenses recorded for this date.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {selectedData.expenses.map(exp => (
-                  <div
-                    key={exp.id}
-                    onClick={() => openExpenseDetail(exp)}
-                    className="clickable-row"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openExpenseDetail(exp);
-                      }
-                    }}
-                    title="Click to view expense details"
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+              {mobileWeekDays.map(d => {
+                const data = getDayData(d.dateStr);
+                const isSelected = d.dateStr === selectedDateStr;
+                const isToday = d.dateStr === todayStr;
+                return (
+                  <button
+                    key={d.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDateStr(d.dateStr)}
+                    aria-pressed={isSelected}
                     style={{
                       display: 'flex',
+                      flexDirection: 'column',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      fontSize: '0.75rem',
-                      padding: '6px 8px',
-                      margin: '0 -8px',
-                      borderRadius: 6,
+                      gap: 4,
+                      padding: '8px 2px',
+                      minHeight: 58,
+                      borderRadius: 'var(--radius-control)',
+                      border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
+                      background: isSelected ? 'var(--accent-soft)' : 'var(--bg)',
+                      cursor: 'pointer',
                     }}
                   >
-                    <span style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8 }}>
-                      {exp.title} · <span style={{ color: 'var(--text-secondary)' }}>{exp.category}</span>
-                    </span>
-                    <span style={{
-                      fontWeight: 600,
-                      color: 'var(--text-primary)',
-                      flexShrink: 0,
-                    }} className="num">
-                      {formatCurrency(exp.amount)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Section: Due today */}
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>
-              Due {selectedDateStr === todayStr ? 'today' : 'on this date'}
-            </div>
-
-            {selectedData.todos.length === 0 ? (
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-                No deadlines scheduled.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {selectedData.todos.map(todo => (
-                  <div
-                    key={todo.id}
-                    onClick={() => openEditTaskModal(todo)}
-                    className="clickable-row"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      fontSize: '0.8125rem',
-                      padding: '4px 6px',
-                      margin: '0 -6px',
-                      borderRadius: 6,
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={todo.completed}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={() => toggleTodoCompleted(todo.id)}
+                    <span style={{ fontSize: 10.5, color: 'var(--muted)', fontWeight: 500 }}>{d.shortName}</span>
+                    <span
+                      className="tnum"
                       style={{
-                        width: 15,
-                        height: 15,
-                        borderRadius: 3,
-                        cursor: 'pointer',
-                        accentColor: 'var(--accent)',
-                        flexShrink: 0,
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: isToday ? 'var(--accent)' : 'var(--ink)',
                       }}
-                    />
-                    <span style={{
-                      color: todo.completed ? 'var(--text-secondary)' : 'var(--text-primary)',
-                      textDecoration: todo.completed ? 'line-through' : 'none',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}>
-                      {todo.title}
+                    >
+                      {d.dayNum}
                     </span>
-                  </div>
-                ))}
-              </div>
-            )}
+                    <div style={{ display: 'flex', gap: 3, height: 5 }}>
+                      {data.totalSpent > 0 && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent)' }} />}
+                      {data.todos.length > 0 && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--success)' }} />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Action buttons */}
-          <div style={{
-            display: 'flex',
-            gap: 8,
-            borderTop: '1px solid var(--border)',
-            paddingTop: 14,
-            marginTop: 'auto',
-          }}>
-            <button
-              type="button"
-              onClick={() => openAddExpenseModal(selectedDateStr)}
-              className="btn btn-secondary"
-              style={{ flex: 1, fontSize: '0.75rem' }}
-            >
-              Add expense
-            </button>
-            <button
-              type="button"
-              onClick={() => openAddTaskModal(selectedDateStr)}
-              className="btn btn-secondary"
-              style={{ flex: 1, fontSize: '0.75rem' }}
-            >
-              Add task
-            </button>
-          </div>
+          <DayAgendaPanel
+            selectedDateStr={selectedDateStr}
+            todayStr={todayStr}
+            selectedData={selectedData}
+            formatSelectedTitle={formatSelectedTitle}
+            formatCurrency={formatCurrency}
+            openExpenseDetail={openExpenseDetail}
+            openAddExpenseModal={openAddExpenseModal}
+            openAddTaskModal={openAddTaskModal}
+            openEditTaskModal={openEditTaskModal}
+            toggleTodoCompleted={toggleTodoCompleted}
+            theme={theme}
+            customCategories={customCategories}
+          />
         </div>
       </div>
-    </div>
+
+      {/* Desktop Right Context Rail: Day Agenda */}
+      <ContextRail title="Selected day" desktopOnly>
+        <DayAgendaPanel
+          selectedDateStr={selectedDateStr}
+          todayStr={todayStr}
+          selectedData={selectedData}
+          formatSelectedTitle={formatSelectedTitle}
+          formatCurrency={formatCurrency}
+          openExpenseDetail={openExpenseDetail}
+          openAddExpenseModal={openAddExpenseModal}
+          openAddTaskModal={openAddTaskModal}
+          openEditTaskModal={openEditTaskModal}
+          toggleTodoCompleted={toggleTodoCompleted}
+          theme={theme}
+          customCategories={customCategories}
+        />
+      </ContextRail>
+    </>
   );
 };
+
+const DayAgendaPanel = ({
+  selectedDateStr,
+  todayStr,
+  selectedData,
+  formatSelectedTitle,
+  formatCurrency,
+  openExpenseDetail,
+  openAddExpenseModal,
+  openAddTaskModal,
+  openEditTaskModal,
+  toggleTodoCompleted,
+  theme,
+  customCategories,
+}) => (
+  <div className="ledger-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div>
+      <div className="label-caps" style={{ marginBottom: 4 }}>
+        {selectedDateStr === todayStr ? 'Today' : selectedDateStr}
+      </div>
+      <div className="font-display" style={{ fontSize: 17, fontWeight: 500, color: 'var(--ink)' }}>
+        {formatSelectedTitle(selectedDateStr)}
+      </div>
+    </div>
+
+    {/* Day Spending */}
+    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+        <span className="label-caps">Spending</span>
+        <span className="font-display tnum" style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink)' }}>
+          {formatCurrency(selectedData.totalSpent)}
+        </span>
+      </div>
+
+      {selectedData.expenses.length === 0 ? (
+        <div className="font-display" style={{ fontSize: 13, fontStyle: 'italic', color: 'var(--muted)' }}>
+          No entries recorded.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {selectedData.expenses.map(exp => (
+            <button
+              key={exp.id}
+              type="button"
+              onClick={() => openExpenseDetail(exp)}
+              className="row-hover"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '7px 6px',
+                margin: '0 -6px',
+                border: 'none',
+                borderRadius: 8,
+                background: 'transparent',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: getCategoryColor(exp.category, theme, customCategories), flexShrink: 0 }} />
+                <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {exp.title}
+                </span>
+              </span>
+              <span className="tnum" style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', flexShrink: 0 }}>
+                {formatCurrency(exp.amount)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {/* Due Tasks */}
+    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+      <div className="label-caps" style={{ marginBottom: 8 }}>
+        Deadlines ({selectedData.todos.length})
+      </div>
+      {selectedData.todos.length === 0 ? (
+        <div className="font-display" style={{ fontSize: 13, fontStyle: 'italic', color: 'var(--muted)' }}>
+          No deadlines due.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {selectedData.todos.map(todo => (
+            <div key={todo.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                onClick={() => toggleTodoCompleted(todo.id)}
+                aria-label={`Toggle "${todo.title}"`}
+                className="task-check-hit"
+              >
+                <span className={`task-check-box${todo.completed ? ' checked' : ''}`}>
+                  {todo.completed && <Check size={12} strokeWidth={2.5} />}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openEditTaskModal(todo)}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 36,
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '4px 0',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  fontSize: 13.5,
+                  color: todo.completed ? 'var(--muted)' : 'var(--ink)',
+                  textDecoration: todo.completed ? 'line-through' : 'none',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {todo.title}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+
+    {/* Quick Day Actions */}
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+      <button type="button" onClick={() => openAddExpenseModal(selectedDateStr)} className="btn btn-secondary btn-compact">
+        <Plus size={13} />
+        <span>Expense</span>
+      </button>
+      <button type="button" onClick={() => openAddTaskModal(selectedDateStr)} className="btn btn-secondary btn-compact">
+        <Plus size={13} />
+        <span>Task</span>
+      </button>
+    </div>
+  </div>
+);

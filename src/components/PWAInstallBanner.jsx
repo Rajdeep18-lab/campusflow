@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Smartphone } from 'lucide-react';
+import { Download, X } from 'lucide-react';
+import { Portal } from './ui/Portal';
+import { BrandMark } from './brand/BrandLogo';
 
-/**
- * PWAInstallBanner
- * Shows a bottom banner on mobile when the app can be installed as a PWA.
- * Disappears if user dismisses (stored in localStorage) or installs.
- */
 export const PWAInstallBanner = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [show, setShow] = useState(false);
@@ -26,11 +23,13 @@ export const PWAInstallBanner = () => {
       setShow(false);
     }
 
-    window.addEventListener('appinstalled', () => {
-      setShow(false);
-    });
+    const onInstalled = () => setShow(false);
+    window.addEventListener('appinstalled', onInstalled);
 
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   const handleInstall = async () => {
@@ -38,9 +37,7 @@ export const PWAInstallBanner = () => {
     setInstalling(true);
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setShow(false);
-    }
+    if (outcome === 'accepted') setShow(false);
     setInstalling(false);
     setDeferredPrompt(null);
   };
@@ -53,85 +50,59 @@ export const PWAInstallBanner = () => {
   if (!show) return null;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 74,
-        left: 12,
-        right: 12,
-        zIndex: 9999,
-        borderRadius: 'var(--radius-card)',
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        padding: '12px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-      }}
-    >
-      <div style={{
-        width: 36,
-        height: 36,
-        borderRadius: 'var(--radius-control)',
-        flexShrink: 0,
-        background: 'var(--accent)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#FFFFFF',
-      }}>
-        <Smartphone size={18} strokeWidth={2} />
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.2 }}>
-          Install CampusFlow
-        </div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-          Add to home screen for faster offline access
-        </div>
-      </div>
-
-      <button
-        onClick={handleInstall}
-        disabled={installing}
-        className="btn btn-primary"
+    <Portal>
+      <div
         style={{
-          flexShrink: 0,
-          height: 32,
-          padding: '0 12px',
-          borderRadius: 'var(--radius-control)',
-          background: 'var(--accent)',
-          color: '#FFFFFF',
-          fontSize: '0.75rem',
-          fontWeight: 500,
+          position: 'fixed',
+          bottom: 'calc(90px + env(safe-area-inset-bottom, 0px))',
+          left: 14,
+          right: 14,
+          maxWidth: 440,
+          margin: '0 auto',
+          zIndex: 'var(--z-toast)',
+          borderRadius: 'var(--radius-card)',
+          background: 'var(--surface)',
+          border: '1px solid var(--line)',
+          boxShadow: 'var(--shadow-floating)',
+          padding: '12px 14px',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          gap: 12,
         }}
       >
-        <Download size={13} />
-        {installing ? 'Installing...' : 'Install'}
-      </button>
+        <div
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 10,
+            background: '#1D1B16',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <BrandMark size={22} theme="dark" />
+        </div>
 
-      <button
-        onClick={handleDismiss}
-        aria-label="Dismiss"
-        style={{
-          width: 24,
-          height: 24,
-          border: 'none',
-          background: 'transparent',
-          color: 'var(--text-muted)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <X size={15} />
-      </button>
-    </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)' }}>
+            Install CampusFlow
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+            Add to home screen for offline access
+          </div>
+        </div>
+
+        <button type="button" onClick={handleInstall} disabled={installing} className="btn btn-primary" style={{ minHeight: 36, padding: '0 12px', fontSize: 12.5 }}>
+          <Download size={13} />
+          <span>{installing ? 'Installing...' : 'Install'}</span>
+        </button>
+
+        <button type="button" onClick={handleDismiss} className="btn-icon" aria-label="Dismiss install banner">
+          <X size={16} />
+        </button>
+      </div>
+    </Portal>
   );
 };

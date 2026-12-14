@@ -91,34 +91,43 @@ export const generateMonthlyExpensePDF = ({
   const currencyPrefix = currency === 'INR' ? 'Rs. ' : `${currency} `;
   const formatAmount = (amt) => `${currencyPrefix}${Number(amt).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-  const primaryGreen = [31, 77, 58]; // #1F4D3A
-  const darkText = [28, 27, 24];     // #1C1B18
-  const mutedText = [95, 91, 82];    // #5F5B52
-  const bgLight = [247, 245, 240];   // #F7F5F0
-  const borderLight = [228, 224, 214]; // #E4E0D6
+  const primaryAmber = [168, 69, 15];     // #A8450F
+  const topBarGold = [232, 162, 74];      // #E8A24A
+  const darkInk = [29, 27, 22];           // #1D1B16
+  const mutedText = [100, 94, 81];        // #645E51
+  const bgPaper = [244, 238, 225];        // #F4EEE1
+  const bgSurface = [251, 248, 241];      // #FBF8F1
+  const borderLine = [225, 216, 197];     // #E1D8C5
 
-  let currentY = 18;
+  let currentY = 16;
 
-  // ── Header & Branding ──
-  doc.setFillColor(...primaryGreen);
-  doc.rect(14, currentY, 182, 3, 'F');
-  currentY += 8;
+  // ── Header & Rising Rules Vector Mark ──
+  doc.setFillColor(...darkInk);
+  doc.rect(14, currentY, 182, 0.8, 'F');
+  currentY += 5;
+
+  // Draw Rising Rules 3 staggered rounded bars (mark at 10x10mm)
+  doc.setFillColor(...darkInk);
+  doc.roundedRect(14 + 0.9, currentY + 6.5, 4.7, 1.6, 0.8, 0.8, 'F');
+  doc.roundedRect(14 + 2.6, currentY + 4.2, 4.7, 1.6, 0.8, 0.8, 'F');
+  doc.setFillColor(...topBarGold);
+  doc.roundedRect(14 + 4.3, currentY + 1.9, 4.7, 1.6, 0.8, 0.8, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.setTextColor(...primaryGreen);
-  doc.text('CAMPUSFLOW', 14, currentY);
+  doc.setFontSize(18);
+  doc.setTextColor(...darkInk);
+  doc.text('campusflow', 27, currentY + 6.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(...mutedText);
   const genDateStr = `Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`;
-  doc.text(genDateStr, 196, currentY, { align: 'right' });
-  currentY += 6;
+  doc.text(genDateStr, 196, currentY + 6.5, { align: 'right' });
+  currentY += 12;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.setTextColor(...darkText);
+  doc.setTextColor(...darkInk);
   doc.text(`Monthly Financial Statement — ${monthName} ${year}`, 14, currentY);
   currentY += 5;
 
@@ -126,10 +135,10 @@ export const generateMonthlyExpensePDF = ({
   doc.setFontSize(9);
   doc.setTextColor(...mutedText);
   doc.text(`Account: ${userName} ${userEmail ? `(${userEmail})` : ''}`, 14, currentY);
-  currentY += 8;
+  currentY += 6;
 
   // Divider
-  doc.setDrawColor(...borderLight);
+  doc.setDrawColor(...borderLine);
   doc.line(14, currentY, 196, currentY);
   currentY += 7;
 
@@ -147,8 +156,8 @@ export const generateMonthlyExpensePDF = ({
 
   summaryCards.forEach((c, idx) => {
     const x = 14 + idx * (cardWidth + cardGap);
-    doc.setFillColor(...bgLight);
-    doc.setDrawColor(...borderLight);
+    doc.setFillColor(...bgPaper);
+    doc.setDrawColor(...borderLine);
     doc.roundedRect(x, currentY, cardWidth, cardHeight, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'bold');
@@ -158,7 +167,7 @@ export const generateMonthlyExpensePDF = ({
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.setTextColor(...primaryGreen);
+    doc.setTextColor(...primaryAmber);
     doc.text(c.value, x + 3.5, currentY + 12);
 
     doc.setFont('helvetica', 'normal');
@@ -169,10 +178,10 @@ export const generateMonthlyExpensePDF = ({
 
   currentY += cardHeight + 8;
 
-  // ── Category Breakdown & Weekly Summary (Side-by-Side AutoTables) ──
+  // ── Category Breakdown & Weekly Summary ──
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
-  doc.setTextColor(...darkText);
+  doc.setTextColor(...darkInk);
   doc.text('Expense Breakdown by Category', 14, currentY);
   currentY += 4;
 
@@ -190,14 +199,14 @@ export const generateMonthlyExpensePDF = ({
     margin: { left: 14, right: 14 },
     theme: 'plain',
     headStyles: {
-      fillColor: primaryGreen,
-      textColor: [255, 255, 255],
+      fillColor: darkInk,
+      textColor: [241, 235, 221],
       fontStyle: 'bold',
       fontSize: 8,
       cellPadding: 2.5,
     },
     bodyStyles: {
-      textColor: darkText,
+      textColor: darkInk,
       fontSize: 7.8,
       cellPadding: 2,
     },
@@ -208,7 +217,7 @@ export const generateMonthlyExpensePDF = ({
       3: { cellWidth: 37, halign: 'right' },
     },
     alternateRowStyles: {
-      fillColor: [250, 249, 246],
+      fillColor: bgSurface,
     },
   });
 
@@ -223,7 +232,7 @@ export const generateMonthlyExpensePDF = ({
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
-  doc.setTextColor(...darkText);
+  doc.setTextColor(...darkInk);
   doc.text('Weekly Spending Summary', 14, currentY);
   currentY += 4;
 
@@ -234,14 +243,14 @@ export const generateMonthlyExpensePDF = ({
     margin: { left: 14, right: 14 },
     theme: 'plain',
     headStyles: {
-      fillColor: primaryGreen,
-      textColor: [255, 255, 255],
+      fillColor: darkInk,
+      textColor: [241, 235, 221],
       fontStyle: 'bold',
       fontSize: 8,
       cellPadding: 2.5,
     },
     bodyStyles: {
-      textColor: darkText,
+      textColor: darkInk,
       fontSize: 7.8,
       cellPadding: 2,
     },
@@ -251,7 +260,7 @@ export const generateMonthlyExpensePDF = ({
       2: { cellWidth: 52, halign: 'right' },
     },
     alternateRowStyles: {
-      fillColor: [250, 249, 246],
+      fillColor: bgSurface,
     },
   });
 
@@ -265,7 +274,7 @@ export const generateMonthlyExpensePDF = ({
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
-  doc.setTextColor(...darkText);
+  doc.setTextColor(...darkInk);
   doc.text('Complete Transaction Itemization', 14, currentY);
   currentY += 4;
 
@@ -285,14 +294,14 @@ export const generateMonthlyExpensePDF = ({
     margin: { left: 14, right: 14, bottom: 18 },
     theme: 'plain',
     headStyles: {
-      fillColor: primaryGreen,
-      textColor: [255, 255, 255],
+      fillColor: darkInk,
+      textColor: [241, 235, 221],
       fontStyle: 'bold',
       fontSize: 8,
       cellPadding: 2.5,
     },
     bodyStyles: {
-      textColor: darkText,
+      textColor: darkInk,
       fontSize: 7.5,
       cellPadding: 2,
     },
@@ -305,17 +314,16 @@ export const generateMonthlyExpensePDF = ({
       5: { cellWidth: 24, halign: 'right' },
     },
     alternateRowStyles: {
-      fillColor: [250, 249, 246],
+      fillColor: bgSurface,
     },
     didDrawPage: (data) => {
-      // Header band on secondary pages
       if (data.pageNumber > 1) {
-        doc.setFillColor(...primaryGreen);
-        doc.rect(14, 10, 182, 1.5, 'F');
+        doc.setFillColor(...topBarGold);
+        doc.rect(14, 10, 182, 1.2, 'F');
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7.5);
         doc.setTextColor(...mutedText);
-        doc.text(`CampusFlow — ${monthName} ${year} Expense Report`, 14, 8);
+        doc.text(`campusflow — ${monthName} ${year} Ledger Statement`, 14, 8);
       }
     },
   });
@@ -328,7 +336,7 @@ export const generateMonthlyExpensePDF = ({
     doc.setFontSize(7.5);
     doc.setTextColor(...mutedText);
     doc.line(14, 287, 196, 287);
-    doc.text('CampusFlow 2.1 — Confidential Personal Financial Statement', 14, 291);
+    doc.text('campusflow — Personal Student Ledger Statement', 14, 291);
     doc.text(`Page ${i} of ${totalPages}`, 196, 291, { align: 'right' });
   }
 

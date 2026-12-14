@@ -1,22 +1,17 @@
 import React, { useState, useRef } from 'react';
 import {
-  User,
-  Mail,
-  Calendar,
-  Shield,
   Key,
   LogOut,
   Camera,
-  Check,
   X,
-  AlertCircle,
-  ExternalLink,
-  Sparkles,
   ArrowLeft,
   Settings,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import { ContextRail } from '../components/shell/ContextRail';
+import { Portal } from '../components/ui/Portal';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export const ProfileView = () => {
   const { profile, updateProfile, showToast, setActivePage } = useApp();
@@ -32,11 +27,9 @@ export const ProfileView = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
-  // Password reset sub-state
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [passwordSent, setPasswordSent] = useState(false);
 
-  // Direct password change state
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -44,27 +37,26 @@ export const ProfileView = () => {
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   const fileInputRef = useRef(null);
+  const passwordModalRef = useRef(null);
 
-  // Derived account metadata
+  useFocusTrap(passwordModalRef, showPasswordModal, () => setShowPasswordModal(false));
+
   const email = currentUser?.email || 'student@campus.edu';
   const displayName = profile?.name || currentUser?.displayName || email.split('@')[0];
   const avatarUrl = profile?.avatarUrl || currentUser?.photoURL;
   const initial = (displayName.charAt(0) || 'S').toUpperCase();
 
-  // Provider detection
   const providerId = currentUser?.providerData?.[0]?.providerId || 'password';
   const isGoogle = providerId.includes('google');
   const providerLabel = isGoogle ? 'Google Account' : 'Email & Password';
 
-  // Account creation date
   const creationTime = currentUser?.metadata?.creationTime;
   const memberSince = creationTime
     ? new Date(creationTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-    : 'November 2026';
+    : 'Active Account';
 
   const isEmailVerified = currentUser?.emailVerified;
 
-  // Handle Save Profile Name
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     if (!nameInput.trim()) return;
@@ -73,7 +65,7 @@ export const ProfileView = () => {
       setIsSaving(true);
       await updateProfile({ name: nameInput.trim() });
       setIsEditing(false);
-      showToast('Profile name updated successfully!', 'success');
+      showToast('Profile name updated!', 'success');
     } catch {
       showToast('Failed to update profile name', 'danger');
     } finally {
@@ -81,14 +73,11 @@ export const ProfileView = () => {
     }
   };
 
-  // Handle Avatar Photo Upload
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     setPhotoError('');
 
-    // Check size limit (max 1.5MB for local base64 storage)
     if (file.size > 1.5 * 1024 * 1024) {
       setPhotoError('Image size must be under 1.5MB');
       e.target.value = '';
@@ -120,7 +109,6 @@ export const ProfileView = () => {
     }
   };
 
-  // Send Password Reset Link
   const handleSendResetEmail = async () => {
     if (!currentUser?.email) return;
     try {
@@ -135,7 +123,6 @@ export const ProfileView = () => {
     }
   };
 
-  // Handle Direct Password Update
   const handleDirectPasswordSubmit = async (e) => {
     e.preventDefault();
     setPasswordError('');
@@ -157,650 +144,377 @@ export const ProfileView = () => {
       setNewPassword('');
       setConfirmNewPassword('');
     } catch (err) {
-      setPasswordError(err.message || 'Failed to update password. You may need to re-login first.');
+      setPasswordError(err.message || 'Failed to update password. Please sign out and log in again.');
     } finally {
       setIsUpdatingPassword(false);
     }
   };
 
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%', maxWidth: 720, boxSizing: 'border-box' }}>
-      {/* ── Mobile Top Navigation Bar (<768px) ── */}
-      <div
-        className="mobile-only-flex"
-        style={{
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingBottom: 12,
-          borderBottom: '1px solid var(--border)',
-          gap: 10,
-          width: '100%',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActivePage('dashboard')}
-          className="btn btn-secondary"
-          style={{
-            height: 34,
-            padding: '0 12px',
-            fontSize: '0.75rem',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <ArrowLeft size={14} />
-          <span>Dashboard</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActivePage('settings')}
-          className="btn btn-secondary"
-          style={{
-            height: 34,
-            padding: '0 12px',
-            fontSize: '0.75rem',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <Settings size={14} />
-          <span>Settings</span>
-        </button>
-      </div>
-
-      {/* ── Page Header ── */}
-      <div>
-        <h1 style={{
-          fontSize: '1.375rem',
-          fontWeight: 600,
-          letterSpacing: '-0.02em',
-          color: 'var(--text-primary)',
-          lineHeight: 1.25,
-          margin: 0,
-        }}>
-          Profile & Account
-        </h1>
-        <p style={{
-          fontSize: '0.8125rem',
-          color: 'var(--text-secondary)',
-          marginTop: 4,
-          margin: 0,
-        }}>
-          Manage your personal details, credentials, and account settings
-        </p>
-      </div>
-
-      {/* ── Section 1: Profile Information Card ── */}
-      <section style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-card)',
-        padding: '24px 20px',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <h2 style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-            Personal Information
-          </h2>
-          {!isEditing ? (
-            <button
-              onClick={() => {
-                setNameInput(displayName);
-                setIsEditing(true);
-              }}
-              className="btn btn-secondary"
-              style={{
-                height: 32,
-                padding: '0 14px',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.75rem',
-                fontWeight: 500,
-              }}
-            >
-              Edit Profile
-            </button>
-          ) : (
-            <button
-              onClick={() => setIsEditing(false)}
-              className="btn btn-secondary"
-              style={{
-                height: 32,
-                padding: '0 12px',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.75rem',
-                fontWeight: 500,
-              }}
-            >
-              Cancel
-            </button>
-          )}
+    <>
+      <div className="ledger-primary-col" style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 840 }}>
+        {/* Mobile Quick Back Row (< 640px) */}
+        <div className="flex sm:hidden items-center justify-between gap-2">
+          <button type="button" onClick={() => setActivePage('dashboard')} className="btn btn-secondary btn-compact">
+            <ArrowLeft size={14} />
+            <span>Overview</span>
+          </button>
+          <button type="button" onClick={() => setActivePage('settings')} className="btn btn-secondary btn-compact">
+            <Settings size={14} />
+            <span>Settings</span>
+          </button>
         </div>
 
-        {/* Photo & Name Row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24, flexWrap: 'wrap' }}>
-          {/* Avatar with Camera Trigger */}
-          <div style={{ position: 'relative' }}>
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={displayName}
-                style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: '50%',
-                  objectFit: 'cover',
-                  border: '2px solid var(--border)',
-                }}
-              />
-            ) : (
-              <div style={{
-                width: 72,
-                height: 72,
-                borderRadius: '50%',
-                background: 'var(--accent)',
-                color: '#FFFFFF',
-                fontSize: '1.75rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                letterSpacing: '-0.02em',
-              }}>
-                {initial}
-              </div>
-            )}
+        {/* Page Header */}
+        <div className="margin-rule-bottom" style={{ paddingBottom: 16 }}>
+          <div className="label-caps" style={{ marginBottom: 4 }}>Account &amp; Identity</div>
+          <h1 className="font-display" style={{ fontSize: 'clamp(1.5rem, 2.4vw, 1.875rem)', fontWeight: 500, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>
+            Profile
+          </h1>
+        </div>
 
-            {/* Photo upload button */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Upload new photo"
-              style={{
-                position: 'absolute',
-                bottom: -2,
-                right: -2,
-                width: 28,
-                height: 28,
-                borderRadius: '50%',
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border)',
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.1)',
-              }}
-            >
-              <Camera size={13} strokeWidth={2.2} />
-            </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoUpload}
-              style={{ display: 'none' }}
-            />
+        {/* Sticky Section Nav Strip on Tablet/Mobile (< 1280px) */}
+        <div className="chip-scroll-wrap xl:hidden">
+          <div className="chip-scroll-row">
+            {[
+              { id: 'prof-personal', label: 'Personal info' },
+              { id: 'prof-status', label: 'Account status' },
+              { id: 'prof-security', label: 'Security & session' },
+            ].map(s => (
+              <button key={s.id} type="button" onClick={() => scrollToSection(s.id)} className="ledger-chip">
+                {s.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-              {displayName}
-            </div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-              {email}
-            </div>
-            {avatarUrl && (
+        {/* Section 1: Personal Info */}
+        <section id="prof-personal" className="ledger-card" style={{ scrollMarginTop: 84 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+            <span className="label-caps">Personal Information</span>
+            {!isEditing ? (
               <button
                 type="button"
-                onClick={handleRemovePhoto}
-                style={{
-                  marginTop: 6,
-                  padding: 0,
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--danger)',
-                  fontSize: '0.6875rem',
-                  fontWeight: 500,
-                  cursor: 'pointer',
+                onClick={() => {
+                  setNameInput(displayName);
+                  setIsEditing(true);
                 }}
+                className="btn btn-secondary btn-compact"
               >
-                Remove photo
+                Edit Profile
               </button>
-            )}
-            {photoError && (
-              <div style={{ fontSize: '0.6875rem', color: 'var(--danger)', marginTop: 4 }}>
-                {photoError}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Editable Name Form or Static View */}
-        {isEditing ? (
-          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Full Name / Display Name
-              </label>
-              <input
-                type="text"
-                value={nameInput}
-                onChange={e => setNameInput(e.target.value)}
-                placeholder="Enter your name"
-                style={{
-                  width: '100%',
-                  height: 38,
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-canvas)',
-                  color: 'var(--text-primary)',
-                  fontSize: '0.875rem',
-                  outline: 'none',
-                  boxSizing: 'border-box',
-                }}
-                autoFocus
-                required
-              />
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button
-                type="submit"
-                disabled={isSaving || !nameInput.trim()}
-                className="btn btn-primary"
-                style={{
-                  height: 36,
-                  padding: '0 18px',
-                  borderRadius: 'var(--radius-control)',
-                  background: 'var(--accent)',
-                  color: '#FFFFFF',
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                }}
-              >
-                {isSaving ? 'Saving...' : 'Save Changes'}
-              </button>
+            ) : (
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="btn btn-secondary"
-                style={{
-                  height: 36,
-                  padding: '0 14px',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.8125rem',
-                }}
+                className="btn btn-secondary btn-compact"
               >
                 Cancel
               </button>
-            </div>
-          </form>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
-            <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg-canvas)', border: '1px solid var(--border)', minWidth: 0 }}>
-              <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600, display: 'block' }}>
-                Full Name
-              </span>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)', marginTop: 4, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {displayName}
-              </span>
-            </div>
-
-            <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg-canvas)', border: '1px solid var(--border)', minWidth: 0 }}>
-              <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600, display: 'block' }}>
-                Email Address
-              </span>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)', marginTop: 4, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {email}
-              </span>
-            </div>
-
-            <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg-canvas)', border: '1px solid var(--border)', minWidth: 0 }}>
-              <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', fontWeight: 600, display: 'block' }}>
-                Account Created
-              </span>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)', marginTop: 4, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {memberSince}
-              </span>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* ── Section 2: Account Details Card ── */}
-      <section style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-card)',
-        padding: '24px 20px',
-      }}>
-        <h2 style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px' }}>
-          Account Status & Authentication
-        </h2>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* Provider row */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 14px',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-canvas)',
-          }}>
-            <div>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                Authentication Provider
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                Signed in using {providerLabel}
-              </div>
-            </div>
-            <span style={{
-              fontSize: '0.6875rem',
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: 9999,
-              background: 'var(--accent-subtle)',
-              color: 'var(--accent)',
-            }}>
-              {providerLabel}
-            </span>
+            )}
           </div>
 
-          {/* Account status row */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 14px',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-canvas)',
-          }}>
-            <div>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                Account Status
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                Scoped private storage active
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--accent)' }} />
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--accent)' }}>
-                Active
-              </span>
-            </div>
-          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 22, flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--line)' }}
+                />
+              ) : (
+                <div
+                  className="font-display"
+                  style={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: '50%',
+                    background: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                    border: '1px solid var(--line)',
+                    fontSize: '1.75rem',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {initial}
+                </div>
+              )}
 
-          {/* Email verification status row */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 14px',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-canvas)',
-          }}>
-            <div>
-              <div style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                Email Verification
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                {isEmailVerified ? 'Your email address is verified' : 'Verified through Firebase Authentication'}
-              </div>
-            </div>
-            <span style={{
-              fontSize: '0.6875rem',
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: 9999,
-              background: 'var(--accent-subtle)',
-              color: 'var(--accent)',
-            }}>
-              Verified
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Section 3: Security & Credentials Card ── */}
-      <section style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-card)',
-        padding: '24px 20px',
-      }}>
-        <h2 style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 16px' }}>
-          Security & Password
-        </h2>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Password Reset */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            padding: '14px 16px',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-canvas)',
-            flexWrap: 'wrap',
-            gap: 12,
-            width: '100%',
-            boxSizing: 'border-box',
-          }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                Password Management
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                {passwordSent
-                  ? 'A password reset link was sent to your email.'
-                  : 'Receive a password reset link at your registered email address.'}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: 'auto' }}>
               <button
                 type="button"
-                onClick={handleSendResetEmail}
-                disabled={isResettingPassword || passwordSent}
-                className="btn btn-secondary"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Upload new profile photo"
+                title="Upload new photo"
                 style={{
+                  position: 'absolute',
+                  bottom: -2,
+                  right: -2,
+                  width: 34,
                   height: 34,
-                  padding: '0 14px',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: '0.75rem',
-                  fontWeight: 500,
+                  borderRadius: '50%',
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--ink)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 6,
+                  justifyContent: 'center',
+                  cursor: 'pointer',
                 }}
               >
-                <Key size={13} />
-                {passwordSent ? 'Link Sent' : isResettingPassword ? 'Sending...' : 'Send Reset Link'}
+                <Camera size={15} />
               </button>
 
-              {!isGoogle && (
+              <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+            </div>
+
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="font-display" style={{ fontSize: '1.25rem', fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {displayName}
+              </div>
+              <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</div>
+              {avatarUrl && (
                 <button
                   type="button"
-                  onClick={() => setShowPasswordModal(true)}
-                  className="btn btn-secondary"
+                  onClick={handleRemovePhoto}
                   style={{
-                    height: 34,
-                    padding: '0 14px',
-                    borderRadius: 'var(--radius-control)',
-                    fontSize: '0.75rem',
+                    marginTop: 6,
+                    padding: 0,
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--danger)',
+                    fontSize: 12,
                     fontWeight: 500,
+                    cursor: 'pointer',
                   }}
                 >
-                  Change Password
+                  Remove photo
                 </button>
               )}
+              {photoError && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{photoError}</div>}
             </div>
           </div>
 
-          {/* Sign Out Card */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 16px',
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-canvas)',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}>
-            <div>
-              <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-                Session & Sign Out
-              </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                Safely end your session on this device.
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={logout}
-              className="btn btn-secondary"
-              style={{
-                height: 34,
-                padding: '0 16px',
-                borderRadius: 'var(--radius-control)',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                color: 'var(--danger)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <LogOut size={13} />
-              Sign Out
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Direct Password Modal */}
-      {showPasswordModal && (
-        <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
-          <div
-            className="modal-card modal-card-compact"
-            style={{ padding: 24 }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="modal-grab-handle" />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-                Change Password
-              </h3>
-              <button
-                onClick={() => setShowPasswordModal(false)}
-                className="btn-icon"
-                style={{ width: 26, height: 26, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)' }}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {passwordError && (
-              <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-control)', background: 'rgba(180,35,24,0.08)', border: '1px solid var(--danger)', fontSize: '0.75rem', color: 'var(--danger)', marginBottom: 14 }}>
-                {passwordError}
-              </div>
-            )}
-
-            <form onSubmit={handleDirectPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {isEditing ? (
+            <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  New Password
+                <label htmlFor="profile-name-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  Full Name / Display Name
                 </label>
                 <input
-                  type="password"
-                  value={newPassword}
-                  onChange={e => setNewPassword(e.target.value)}
-                  placeholder="Min 6 characters"
-                  style={{
-                    width: '100%',
-                    height: 38,
-                    padding: '0 10px',
-                    borderRadius: 'var(--radius-control)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--bg-canvas)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.8125rem',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
+                  id="profile-name-input"
+                  type="text"
+                  value={nameInput}
+                  onChange={e => setNameInput(e.target.value)}
+                  placeholder="Enter your name"
+                  className="ledger-input"
+                  autoFocus
                   required
                 />
               </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Confirm New Password
-                </label>
-                <input
-                  type="password"
-                  value={confirmNewPassword}
-                  onChange={e => setConfirmNewPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  style={{
-                    width: '100%',
-                    height: 38,
-                    padding: '0 10px',
-                    borderRadius: 'var(--radius-control)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--bg-canvas)',
-                    color: 'var(--text-primary)',
-                    fontSize: '0.8125rem',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordModal(false)}
-                  className="btn btn-secondary"
-                  style={{ height: 34, padding: '0 14px', borderRadius: 'var(--radius-control)', fontSize: '0.75rem' }}
-                >
-                  Cancel
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="submit" disabled={isSaving || !nameInput.trim()} className="btn btn-primary">
+                  {isSaving ? 'Saving...' : 'Save Changes'}
                 </button>
-                <button
-                  type="submit"
-                  disabled={isUpdatingPassword}
-                  className="btn btn-primary"
-                  style={{
-                    height: 34,
-                    padding: '0 16px',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                <button type="button" onClick={() => setIsEditing(false)} className="btn btn-secondary">
+                  Cancel
                 </button>
               </div>
             </form>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+              <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg)', border: '1px solid var(--line)' }}>
+                <div className="label-caps">Full Name</div>
+                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginTop: 4 }}>{displayName}</div>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg)', border: '1px solid var(--line)', minWidth: 0 }}>
+                <div className="label-caps">Email Address</div>
+                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</div>
+              </div>
+              <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-control)', background: 'var(--bg)', border: '1px solid var(--line)' }}>
+                <div className="label-caps">Account Created</div>
+                <div className="tnum" style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginTop: 4 }}>{memberSince}</div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Section 2: Account Details */}
+        <section id="prof-status" className="ledger-card" style={{ scrollMarginTop: 84 }}>
+          <div className="label-caps" style={{ marginBottom: 14 }}>Account Status &amp; Authentication</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Authentication Provider</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Signed in using {providerLabel}</div>
+              </div>
+              <span className="ledger-chip active" style={{ cursor: 'default', minHeight: 28, fontSize: 12 }}>{providerLabel}</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Account Status</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>UID-scoped private storage active</div>
+              </div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--success)' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)' }} />
+                Active
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Email Verification</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  {isEmailVerified ? 'Your email address is verified' : 'Managed via Firebase Authentication'}
+                </div>
+              </div>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: isEmailVerified ? 'var(--success)' : 'var(--accent)' }}>
+                {isEmailVerified ? 'Verified' : 'Connected'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Security & Credentials */}
+        <section id="prof-security" className="ledger-card" style={{ scrollMarginTop: 84 }}>
+          <div className="label-caps" style={{ marginBottom: 14 }}>Security &amp; Password</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', flexWrap: 'wrap', gap: 12 }}>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>Password Management</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+                  {passwordSent ? 'Reset link sent to your email.' : 'Receive a reset email or update directly.'}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleSendResetEmail}
+                  disabled={isResettingPassword || passwordSent}
+                  className="btn btn-secondary btn-compact"
+                >
+                  <Key size={13} />
+                  <span>{passwordSent ? 'Link Sent' : isResettingPassword ? 'Sending...' : 'Send Reset Link'}</span>
+                </button>
+                {!isGoogle && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordModal(true)}
+                    className="btn btn-secondary btn-compact"
+                  >
+                    Change Password
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>Session &amp; Sign Out</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>Safely end your session on this device.</div>
+              </div>
+              <button type="button" onClick={logout} className="btn btn-danger btn-compact">
+                <LogOut size={14} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Sticky Section Nav in Right Context Rail (>= 1280px) */}
+      <ContextRail title="On this page">
+        <div className="ledger-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="label-caps" style={{ marginBottom: 6 }}>Sections</div>
+          {[
+            { id: 'prof-personal', label: 'Personal information' },
+            { id: 'prof-status', label: 'Account status' },
+            { id: 'prof-security', label: 'Security & session' },
+          ].map(item => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => scrollToSection(item.id)}
+              className="row-hover"
+              style={{
+                padding: '8px 10px',
+                borderRadius: 8,
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--ink)',
+                fontSize: 13.5,
+                fontWeight: 500,
+                textAlign: 'left',
+                cursor: 'pointer',
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <div style={{ borderTop: '1px solid var(--line)', marginTop: 8, paddingTop: 10 }}>
+            <button type="button" onClick={() => setActivePage('settings')} className="btn btn-secondary" style={{ width: '100%', minHeight: 36, fontSize: 12.5 }}>
+              <Settings size={13} />
+              <span>Open Settings</span>
+            </button>
           </div>
         </div>
+      </ContextRail>
+
+      {/* Change Password Modal (Portaled) */}
+      {showPasswordModal && (
+        <Portal>
+          <div
+            className="portal-backdrop modal-backdrop"
+            onClick={() => setShowPasswordModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pwd-modal-title"
+          >
+            <div ref={passwordModalRef} tabIndex={-1} className="modal-dialog compact" onClick={e => e.stopPropagation()}>
+              <div className="sheet-handle" />
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <h3 id="pwd-modal-title" className="font-display" style={{ fontSize: '1.125rem', fontWeight: 500, color: 'var(--ink)', margin: 0 }}>
+                  Change Password
+                </h3>
+                <button type="button" onClick={() => setShowPasswordModal(false)} className="btn-icon" aria-label="Close password modal">
+                  <X size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleDirectPasswordSubmit} className="modal-form-body">
+                <div className="modal-form-scroll">
+                  {passwordError && (
+                    <div role="alert" style={{ padding: '8px 12px', borderRadius: 'var(--radius-control)', background: 'var(--danger-soft)', border: '1px solid var(--danger)', fontSize: 13, color: 'var(--danger)' }}>
+                      {passwordError}
+                    </div>
+                  )}
+                  <div>
+                    <label htmlFor="new-pwd-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>New Password</label>
+                    <input id="new-pwd-input" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 6 characters" className="ledger-input" required />
+                  </div>
+                  <div>
+                    <label htmlFor="confirm-pwd-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>Confirm Password</label>
+                    <input id="confirm-pwd-input" type="password" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} placeholder="Re-enter password" className="ledger-input" required />
+                  </div>
+                </div>
+                <div className="modal-form-footer">
+                  <button type="button" onClick={() => setShowPasswordModal(false)} className="btn btn-secondary">Cancel</button>
+                  <button type="submit" disabled={isUpdatingPassword} className="btn btn-primary">
+                    {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </Portal>
       )}
-    </div>
+    </>
   );
 };
-

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   getNotifPermission,
   requestNotifPermission,
@@ -9,6 +9,7 @@ import {
 } from '../services/NotificationService';
 import { useAuth } from './AuthContext';
 import { migrateLocalDataToFirestore } from '../firebase/firestore';
+import { computeBudgetRunway } from '../utils/runwayUtils';
 
 const AppContext = createContext();
 
@@ -212,9 +213,27 @@ export const AppProvider = ({ children }) => {
   }, [currentUid, loadInitialData]);
 
   // UI & Navigation States
-  const [activePage, setActivePage] = useState('dashboard');
+  const [activePage, setActivePageState] = useState('dashboard');
+  const setActivePage = useCallback((page) => {
+    setActivePageState(page === 'analytics' ? 'dashboard' : page);
+  }, []);
   const [toastMessage, setToastMessage] = useState(null);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
+  const [railPinned, setRailPinned] = useState(() => {
+    try {
+      return localStorage.getItem('campusflow_rail_pinned') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleRailPinned = useCallback(() => {
+    setRailPinned(prev => {
+      const next = !prev;
+      try { localStorage.setItem('campusflow_rail_pinned', String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
 
   // Notification permission state
   const [notifPermission, setNotifPermission] = useState(() => getNotifPermission());
@@ -246,6 +265,7 @@ export const AppProvider = ({ children }) => {
 
     const applyTheme = (themeName) => {
       document.documentElement.setAttribute('data-theme', themeName);
+      document.documentElement.classList.toggle('dark', themeName === 'dark');
       setResolvedTheme(themeName);
     };
 
@@ -394,14 +414,14 @@ export const AppProvider = ({ children }) => {
       setActivePage('todos');
       if (typeof window !== 'undefined') window.focus();
     } catch { /* ignore */ }
-  }, []);
+  }, [setActivePage]);
 
   const goToExpenses = useCallback(() => {
     try {
       setActivePage('expenses');
       if (typeof window !== 'undefined') window.focus();
     } catch { /* ignore */ }
-  }, []);
+  }, [setActivePage]);
 
   // Scheduler for notifications
   useEffect(() => {
@@ -766,6 +786,11 @@ export const AppProvider = ({ children }) => {
   const totalTasksCount = todos.length;
   const taskCompletionPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
+  const runway = useMemo(
+    () => computeBudgetRunway({ expenses, monthlyBudget }),
+    [expenses, monthlyBudget]
+  );
+
   return (
     <AppContext.Provider
       value={{
@@ -808,6 +833,8 @@ export const AppProvider = ({ children }) => {
         setActivePage,
         isMobileMoreOpen,
         setIsMobileMoreOpen,
+        railPinned,
+        toggleRailPinned,
 
         toastMessage,
         showToast,
@@ -854,6 +881,7 @@ export const AppProvider = ({ children }) => {
         completedTasksCount,
         totalTasksCount,
         taskCompletionPercent,
+        runway,
       }}
     >
       {children}

@@ -10,11 +10,24 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon-192.svg', 'icon-512.svg', 'icon-512.jpg'],
-      manifest: false, // We use our own public/manifest.json
+      includeAssets: [
+        'favicon.svg',
+        'favicon.ico',
+        'favicon-16.png',
+        'favicon-32.png',
+        'apple-touch-icon.png',
+        'icon-192.png',
+        'icon-512.png',
+        'icon-192-maskable.png',
+        'icon-512-maskable.png',
+        'og-image.png',
+      ],
+      manifest: false, // We use public/manifest.json
       workbox: {
+        cacheId: 'campusflow-ledger-v3',
+        cleanupOutdatedCaches: true,
         // Cache all app shell assets
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,woff2,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Cache Google Fonts
         runtimeCaching: [
           {

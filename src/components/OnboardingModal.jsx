@@ -1,12 +1,19 @@
-import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { BrandStack } from './brand/BrandLogo';
+import { Portal } from './ui/Portal';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export const OnboardingModal = () => {
-  const { profile, completeOnboarding } = useApp();
+  const { profile, completeOnboarding, theme } = useApp();
   const [name, setName] = useState('');
+  const dialogRef = useRef(null);
 
-  if (profile?.isOnboarded) return null;
+  const isOpen = !profile?.isOnboarded;
+  useFocusTrap(dialogRef, isOpen, () => {});
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -14,117 +21,53 @@ export const OnboardingModal = () => {
   };
 
   return (
-    <div className="modal-overlay" style={{ background: 'rgba(28,27,24,0.6)' }}>
-      <div
-        className="modal-card"
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-modal)',
-          padding: '28px 24px',
-          textAlign: 'center',
-        }}
-      >
-        {/* Brand Icon */}
-        <div style={{
-          width: 44,
-          height: 44,
-          borderRadius: 'var(--radius-control)',
-          background: 'var(--accent)',
-          color: '#FFFFFF',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '1.25rem',
-          fontWeight: 700,
-          margin: '0 auto 16px',
-        }}>
-          C
-        </div>
-
-        {/* Title */}
-        <h2 style={{
-          fontSize: '1.25rem',
-          fontWeight: 600,
-          letterSpacing: '-0.02em',
-          color: 'var(--text-primary)',
-          margin: '0 0 6px',
-        }}>
-          Welcome to CampusFlow
-        </h2>
-        <p style={{
-          fontSize: '0.8125rem',
-          color: 'var(--text-secondary)',
-          lineHeight: 1.5,
-          margin: '0 auto 20px',
-          maxWidth: 300,
-        }}>
-          Keep track of your campus expenses and tasks in one quiet, calm place.
-        </p>
-
-        {/* Name Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ textAlign: 'left' }}>
-            <label className="form-label" style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
-              What is your name?
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="e.g. Rajdeep"
-              className="form-input"
-              style={{
-                width: '100%',
-                height: 38,
-                padding: '0 12px',
-                borderRadius: 'var(--radius-control)',
-                border: '1px solid var(--border)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-                fontSize: '0.875rem',
-                outline: 'none',
-              }}
-              autoFocus
-              maxLength={40}
-              required
+    <Portal>
+      <div className="portal-backdrop modal-backdrop" role="dialog" aria-modal="true" aria-label="Welcome to CampusFlow">
+        <div ref={dialogRef} tabIndex={-1} className="modal-dialog compact" onClick={e => e.stopPropagation()}>
+          <div className="sheet-handle" />
+          <div style={{ padding: '24px 22px' }}>
+            <BrandStack
+              markSize={42}
+              wordmarkSize="1.375rem"
+              theme={theme}
+              align="flex-start"
+              subtitle="Your personal student ledger."
             />
+
+            <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.55, margin: '18px 0 18px' }}>
+              What name should appear at the top of your notebook?
+            </p>
+
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <label htmlFor="onboarding-name" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  Your Name
+                </label>
+                <input
+                  id="onboarding-name"
+                  type="text"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="e.g. Rajdeep"
+                  className="ledger-input"
+                  autoFocus
+                  maxLength={40}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn btn-primary" disabled={!name.trim()} style={{ width: '100%' }}>
+                <span>Open ledger</span>
+                <ArrowRight size={15} />
+              </button>
+            </form>
+
+            <p style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 14, marginBottom: 0 }}>
+              Saved on this device and scoped to your account.
+            </p>
           </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{
-              height: 38,
-              borderRadius: 'var(--radius-control)',
-              background: 'var(--accent)',
-              color: '#FFFFFF',
-              fontWeight: 500,
-              fontSize: '0.875rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              marginTop: 4,
-            }}
-            disabled={!name.trim()}
-          >
-            <Sparkles size={15} />
-            Get started
-          </button>
-        </form>
-
-        <p style={{
-          fontSize: '0.6875rem',
-          color: 'var(--text-muted)',
-          marginTop: 16,
-          marginBottom: 0,
-        }}>
-          Data is saved on this device and synced with your account.
-        </p>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };

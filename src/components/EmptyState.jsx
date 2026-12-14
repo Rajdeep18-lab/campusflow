@@ -1,46 +1,58 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
+import { BrandMark } from './brand/BrandLogo';
 
 export const EmptyState = ({
-  icon: Icon,
   title,
   description,
   actionLabel,
   onAction,
 }) => {
   return (
-    <div className="empty-state animate-fade-in">
-      {Icon && (
-        <div className="empty-icon-wrap">
-          <Icon size={30} color="var(--accent)" strokeWidth={1.6} />
-        </div>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
+        padding: '36px 20px',
+      }}
+    >
+      <BrandMark size={28} style={{ marginBottom: 14 }} />
+      {title && (
+        <h3
+          className="font-display"
+          style={{
+            fontSize: '1.125rem',
+            fontWeight: 500,
+            color: 'var(--ink)',
+            margin: '0 0 6px',
+            letterSpacing: '-0.015em',
+          }}
+        >
+          {title}
+        </h3>
       )}
-
-      <h3 style={{
-        fontFamily: 'var(--font-heading)',
-        fontSize: '1.0625rem',
-        fontWeight: 700,
-        color: 'var(--text-primary)',
-        letterSpacing: '-0.02em',
-        marginBottom: 8,
-      }}>
-        {title}
-      </h3>
-
-      <p style={{
-        fontSize: '0.875rem',
-        color: 'var(--text-muted)',
-        maxWidth: 380,
-        lineHeight: 1.65,
-        marginBottom: actionLabel ? 24 : 0,
-      }}>
-        {description}
-      </p>
-
+      {description && (
+        <p
+          className="font-display"
+          style={{
+            fontSize: '0.9375rem',
+            fontStyle: 'italic',
+            color: 'var(--muted)',
+            maxWidth: 360,
+            lineHeight: 1.5,
+            margin: actionLabel ? '0 0 18px' : 0,
+          }}
+        >
+          {description}
+        </p>
+      )}
       {actionLabel && onAction && (
-        <button onClick={onAction} className="btn btn-primary">
-          <Plus size={14} strokeWidth={2.5} />
-          {actionLabel}
+        <button type="button" onClick={onAction} className="btn btn-primary">
+          <Plus size={15} strokeWidth={2.2} />
+          <span>{actionLabel}</span>
         </button>
       )}
     </div>

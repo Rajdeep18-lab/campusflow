@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Check } from 'lucide-react';
 import { useApp, getLocalDateStr } from '../context/AppContext';
+import { Portal } from './ui/Portal';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 const PRIORITIES = [
-  { level: 'High',   color: '#B42318' },
-  { level: 'Medium', color: '#A06A15' },
-  { level: 'Low',    color: '#2E7D4F' },
+  { level: 'High',   color: 'var(--danger)' },
+  { level: 'Medium', color: 'var(--warning)' },
+  { level: 'Low',    color: 'var(--success)' },
 ];
 
 export const TaskModal = () => {
@@ -26,7 +28,18 @@ export const TaskModal = () => {
   const [tag, setTag] = useState('');
   const [error, setError] = useState('');
 
+  const dialogRef = useRef(null);
+  const titleInputRef = useRef(null);
   const isOpen = isTaskModalOpen || Boolean(editingTask);
+
+  const handleClose = () => {
+    setIsTaskModalOpen(false);
+    setEditingTask(null);
+    setPrefilledDate?.(null);
+    setError('');
+  };
+
+  useFocusTrap(dialogRef, isOpen, handleClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,35 +55,16 @@ export const TaskModal = () => {
       setTag('');
     }
     setError('');
+    setTimeout(() => titleInputRef.current?.focus(), 60);
   }, [editingTask, isOpen, prefilledDate]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setIsTaskModalOpen(false);
-        setEditingTask(null);
-        setPrefilledDate?.(null);
-        setError('');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, setIsTaskModalOpen, setEditingTask, setPrefilledDate]);
-
   if (!isOpen) return null;
-
-  const handleClose = () => {
-    setIsTaskModalOpen(false);
-    setEditingTask(null);
-    setPrefilledDate?.(null);
-    setError('');
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) {
       setError('Please enter a task title.');
+      titleInputRef.current?.focus();
       return;
     }
 
@@ -89,112 +83,138 @@ export const TaskModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-card" onClick={e => e.stopPropagation()}>
-        {/* Mobile grab handle (< 640px) */}
-        <div className="modal-grab-handle block sm:hidden" />
+    <Portal>
+      <div
+        className="portal-backdrop modal-backdrop"
+        onClick={handleClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-modal-title"
+      >
+        <div
+          ref={dialogRef}
+          tabIndex={-1}
+          className="modal-dialog compact"
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="sheet-handle" />
 
-        <div className="modal-header">
-          <span className="modal-title">
-            {editingTask ? 'Edit task' : 'Add task'}
-          </span>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="btn-icon"
-            aria-label="Close"
+          <div
+            style={{
+              padding: '16px 20px',
+              borderBottom: '1px solid var(--line)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
           >
-            <X size={16} />
-          </button>
-        </div>
+            <h2 id="task-modal-title" className="font-display" style={{ fontSize: '1.1875rem', fontWeight: 500, color: 'var(--ink)', margin: 0 }}>
+              {editingTask ? 'Edit Task' : 'New Task'}
+            </h2>
+            <button type="button" onClick={handleClose} className="btn-icon" aria-label="Close task modal">
+              <X size={18} />
+            </button>
+          </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="modal-body">
-            {error && <div className="form-error">{error}</div>}
+          <form onSubmit={handleSubmit} className="modal-form-body">
+            <div className="modal-form-scroll">
+              {error && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-control)',
+                    background: 'var(--danger-soft)',
+                    border: '1px solid var(--danger)',
+                    color: 'var(--danger)',
+                    fontSize: 13,
+                  }}
+                >
+                  {error}
+                </div>
+              )}
 
-            {/* Task Title */}
-            <div className="form-group">
-              <label className="form-label">Title</label>
-              <input
-                type="text"
-                value={title}
-                onChange={e => { setTitle(e.target.value); setError(''); }}
-                placeholder="e.g. Revise Unit 3 for mid-sem"
-                className="form-input form-input-modal"
-                autoFocus
-                required
-              />
-            </div>
+              <div>
+                <label htmlFor="task-title-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  Title *
+                </label>
+                <input
+                  id="task-title-input"
+                  ref={titleInputRef}
+                  type="text"
+                  value={title}
+                  onChange={e => { setTitle(e.target.value); setError(''); }}
+                  placeholder="e.g. Revise Unit 3 for mid-sem"
+                  className="ledger-input"
+                  required
+                />
+              </div>
 
-            {/* Priority & Due Date (responsive 2 columns) */}
-            <div className="modal-two-col">
-              <div className="form-group">
-                <label className="form-label">Priority</label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {PRIORITIES.map(p => {
-                    const isSelected = priority === p.level;
-                    return (
-                      <button
-                        key={p.level}
-                        type="button"
-                        onClick={() => setPriority(p.level)}
-                        className={`chip${isSelected ? ' active' : ''}`}
-                        style={{ flex: 1, justifyContent: 'center', height: 34 }}
-                      >
-                        <span
-                          className="chip-color-dot"
-                          style={{ background: isSelected ? '#FFFFFF' : p.color }}
-                        />
-                        <span>{p.level}</span>
-                      </button>
-                    );
-                  })}
+              <div className="modal-two-col">
+                <div>
+                  <span className="label-caps" style={{ display: 'block', marginBottom: 6 }}>Priority</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {PRIORITIES.map(p => {
+                      const selected = priority === p.level;
+                      return (
+                        <button
+                          key={p.level}
+                          type="button"
+                          onClick={() => setPriority(p.level)}
+                          className={`ledger-chip${selected ? ' active' : ''}`}
+                          style={{ flex: 1, justifyContent: 'center', padding: '0 8px', minHeight: 42 }}
+                        >
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: p.color }} />
+                          <span>{p.level}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="task-date-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    Due Date *
+                  </label>
+                  <input
+                    id="task-date-input"
+                    type="date"
+                    value={dueDate}
+                    onChange={e => setDueDate(e.target.value)}
+                    className="ledger-input"
+                    required
+                  />
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Due Date</label>
+              <div>
+                <label htmlFor="task-tag-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  Subject / Tag (optional)
+                </label>
                 <input
-                  type="date"
-                  value={dueDate}
-                  onChange={e => setDueDate(e.target.value)}
-                  className="form-input form-input-modal"
-                  required
+                  id="task-tag-input"
+                  type="text"
+                  value={tag}
+                  onChange={e => setTag(e.target.value)}
+                  placeholder="e.g. Mathematics, Lab, Personal"
+                  className="ledger-input"
+                  maxLength={40}
                 />
               </div>
             </div>
 
-            {/* Subject / Tag (e.g. Mathematics, Operating Systems, Personal) */}
-            <div className="form-group">
-              <label className="form-label">Subject / Tag (optional)</label>
-              <input
-                type="text"
-                value={tag}
-                onChange={e => setTag(e.target.value)}
-                placeholder="e.g. Mathematics, Personal, Lab"
-                className="form-input form-input-modal"
-                maxLength={40}
-              />
+            <div className="modal-form-footer">
+              <button type="button" onClick={handleClose} className="btn btn-secondary">
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                <Check size={15} />
+                <span>{editingTask ? 'Save task' : 'Add task'}</span>
+              </button>
             </div>
-          </div>
-
-          <div className="modal-footer">
-            <button
-              type="button"
-              onClick={handleClose}
-              className="btn btn-secondary btn-modal"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary btn-modal"
-            >
-              {editingTask ? 'Save task' : 'Add task'}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };

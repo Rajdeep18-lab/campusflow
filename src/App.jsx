@@ -1,25 +1,25 @@
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { useAuth } from './context/AuthContext';
-import { Navbar } from './components/Navbar';
-import { Sidebar } from './components/Sidebar';
-import { BottomNav } from './components/BottomNav';
+import { NavRail } from './components/shell/NavRail';
+import { CommandBar } from './components/shell/CommandBar';
+import { MobileTabBar } from './components/shell/MobileTabBar';
 import { MobileMoreDrawer } from './components/MobileMoreDrawer';
 import { OnboardingModal } from './components/OnboardingModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { QuickAddExpenseModal } from './components/QuickAddExpenseModal';
-import { ExpenseDetailModal } from './components/ExpenseDetailModal';
+import { ExpenseDetailDrawer } from './components/ExpenseDetailDrawer';
 import { TaskModal } from './components/TaskModal';
 import { BudgetModal } from './components/BudgetModal';
 import { DownloadReportModal } from './components/DownloadReportModal';
 import { Toast } from './components/Toast';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { PWAUpdater, PWAOfflineIndicator } from './components/PWAStatus';
+import { BrandStack } from './components/brand/BrandLogo';
 
 import { DashboardView } from './views/DashboardView';
 import { ExpenseView } from './views/ExpenseView';
 import { TodoView } from './views/TodoView';
-import { AnalyticsView } from './views/AnalyticsView';
 import { CalendarView } from './views/CalendarView';
 import { SettingsView } from './views/SettingsView';
 import { ProfileView } from './views/ProfileView';
@@ -30,10 +30,10 @@ const MainContent = () => {
 
   const renderView = () => {
     switch (activePage) {
-      case 'dashboard': return <DashboardView />;
+      case 'dashboard':
+      case 'analytics': return <DashboardView />;
       case 'expenses':  return <ExpenseView />;
       case 'todos':     return <TodoView />;
-      case 'analytics': return <AnalyticsView />;
       case 'calendar':  return <CalendarView />;
       case 'settings':  return <SettingsView />;
       case 'profile':   return <ProfileView />;
@@ -42,33 +42,33 @@ const MainContent = () => {
   };
 
   return (
-    <div className="app-container">
-      {/* Desktop Sidebar (>=768px) */}
-      <Sidebar />
+    <div className="ledger-shell">
+      {/* 64px Icon Rail (>= 640px) */}
+      <NavRail />
 
-      {/* Main Content Area */}
-      <div className="main-content">
-        <Navbar />
-        <main className="page-body">
+      {/* Main Column */}
+      <div className="ledger-main-wrap">
+        <CommandBar />
+        <main className="ledger-content-frame">
           {renderView()}
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (<768px) */}
-      <BottomNav />
+      {/* Mobile Bottom Tab Bar (< 640px) */}
+      <MobileTabBar />
       <MobileMoreDrawer />
 
-      {/* Overlays & Modals */}
+      {/* Portaled Overlays & Modals */}
       <OnboardingModal />
       <GlobalSearchModal />
-      <ExpenseDetailModal />
+      <ExpenseDetailDrawer />
       <QuickAddExpenseModal />
       <TaskModal />
       <BudgetModal />
       <DownloadReportModal />
       <Toast />
 
-      {/* PWA Components */}
+      {/* PWA Helpers */}
       <PWAInstallBanner />
       <PWAUpdater />
       <PWAOfflineIndicator />
@@ -79,7 +79,6 @@ const MainContent = () => {
 export default function App() {
   const { currentUser, loading } = useAuth();
 
-  // Loading splash while checking auth state
   if (loading) {
     return (
       <div
@@ -89,50 +88,24 @@ export default function App() {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'var(--bg-canvas)',
-          gap: 16,
+          background: 'var(--bg)',
+          color: 'var(--ink)',
+          gap: 14,
+          padding: 24,
         }}
       >
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 7,
-            background: 'var(--accent)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#FFFFFF',
-            fontWeight: 700,
-            fontSize: '1.25rem',
-            letterSpacing: '-0.02em',
-          }}
-        >
-          C
-        </div>
-        <div
-          style={{
-            fontSize: '0.9375rem',
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-            letterSpacing: '-0.01em',
-          }}
-        >
-          CampusFlow
-        </div>
-        <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-          Loading your workspace...
+        <BrandStack markSize={44} wordmarkSize="1.375rem" theme="auto" align="center" />
+        <div className="font-display" style={{ fontSize: 14, fontStyle: 'italic', color: 'var(--muted)' }}>
+          Opening your notebook...
         </div>
       </div>
     );
   }
 
-  // If not logged in, show Auth View (Login / Signup / Forgot Password)
   if (!currentUser) {
     return <AuthView />;
   }
 
-  // Authenticated: provide AppContext scoped to this user
   return (
     <AppProvider>
       <MainContent />

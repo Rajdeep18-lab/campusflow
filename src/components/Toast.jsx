@@ -1,11 +1,12 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { Portal } from './ui/Portal';
 
 const ICON_MAP = {
-  success: { Icon: CheckCircle2, color: 'var(--color-success)' },
-  danger:  { Icon: AlertCircle,  color: 'var(--color-danger)' },
-  info:    { Icon: Info,         color: 'var(--color-info)' },
+  success: { Icon: CheckCircle2, color: 'var(--success)' },
+  danger:  { Icon: AlertCircle,  color: 'var(--danger)' },
+  info:    { Icon: Info,         color: 'var(--accent)' },
 };
 
 export const Toast = () => {
@@ -17,31 +18,20 @@ export const Toast = () => {
   const { Icon, color } = config;
 
   return (
-    <div className="toast-container">
-      <div
-        className="toast"
-        role="alert"
-        aria-live="polite"
-        style={{
-          borderLeft: `3px solid ${color}`,
-          pointerEvents: 'auto',
-        }}
-      >
-        <Icon
-          size={16}
-          color={color}
-          strokeWidth={2.2}
-          style={{ flexShrink: 0 }}
-        />
-        <span style={{
-          fontSize: '0.8125rem',
-          fontWeight: 500,
-          color: 'var(--text-primary)',
-          lineHeight: 1.4,
-        }}>
-          {toastMessage.message}
-        </span>
+    <Portal>
+      <div className="toast-portal-wrap">
+        <div
+          className="ledger-toast"
+          role="alert"
+          aria-live="polite"
+          style={{ borderLeft: `3px solid ${color}` }}
+        >
+          <Icon size={16} color={color} strokeWidth={2} style={{ flexShrink: 0 }} />
+          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.4 }}>
+            {toastMessage.message}
+          </span>
+        </div>
       </div>
-    </div>
+    </Portal>
   );
 };
