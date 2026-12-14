@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Plus, SlidersHorizontal, Sun, Moon } from 'lucide-react';
+import { Search, Plus, SlidersHorizontal, Sun, Moon, Bell } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { BrandMark } from '../brand/BrandLogo';
@@ -21,6 +21,9 @@ export const CommandBar = () => {
     setIsGlobalSearchOpen,
     setIsBudgetModalOpen,
     openAddExpenseModal,
+    unreadNotificationsCount,
+    isNotificationCenterOpen,
+    setIsNotificationCenterOpen,
     profile,
     theme,
     toggleTheme,
@@ -117,7 +120,7 @@ export const CommandBar = () => {
       </button>
 
       {/* Right Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
         {/* Mobile Search Icon (< 640px) */}
         <button
           type="button"
@@ -128,6 +131,53 @@ export const CommandBar = () => {
           <Search size={18} strokeWidth={1.75} />
         </button>
 
+        {/* Notification Bell */}
+        <button
+          type="button"
+          onClick={() => setIsNotificationCenterOpen(prev => !prev)}
+          className="btn-icon"
+          aria-label={
+            unreadNotificationsCount > 0
+              ? `Notifications (${unreadNotificationsCount} unread)`
+              : 'Open notifications'
+          }
+          aria-expanded={isNotificationCenterOpen}
+          title="Notifications"
+          style={{
+            position: 'relative',
+            border: '1px solid var(--line)',
+            background: isNotificationCenterOpen ? 'var(--accent-soft)' : 'var(--surface)',
+            color: isNotificationCenterOpen ? 'var(--accent)' : 'var(--ink)',
+          }}
+        >
+          <Bell size={16} strokeWidth={1.8} />
+          {unreadNotificationsCount > 0 && (
+            <span
+              className="tnum"
+              style={{
+                position: 'absolute',
+                top: 4,
+                right: 4,
+                minWidth: 16,
+                height: 16,
+                padding: '0 4px',
+                borderRadius: 9999,
+                background: 'var(--accent)',
+                color: 'var(--on-accent)',
+                fontSize: 10,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                border: '1.5px solid var(--surface)',
+              }}
+            >
+              {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+            </span>
+          )}
+        </button>
+
         {/* Theme Switcher */}
         <button
           type="button"
@@ -135,7 +185,7 @@ export const CommandBar = () => {
           className="btn-icon"
           aria-label={theme === 'dark' ? 'Switch to Paper light theme' : 'Switch to Ink dark theme'}
           title={theme === 'dark' ? 'Switch to Paper light theme' : 'Switch to Ink dark theme'}
-          style={{ border: '1px solid var(--line)', background: 'var(--surface)' }}
+          style={{ border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }}
         >
           {theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
         </button>

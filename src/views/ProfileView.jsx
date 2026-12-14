@@ -6,6 +6,7 @@ import {
   X,
   ArrowLeft,
   Settings,
+  Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -14,7 +15,7 @@ import { Portal } from '../components/ui/Portal';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export const ProfileView = () => {
-  const { profile, updateProfile, showToast, setActivePage } = useApp();
+  const { profile, updateProfile, showToast, setActivePage, isPWAInstalled, openInstallExperience } = useApp();
   const {
     currentUser,
     logout,
@@ -415,6 +416,19 @@ export const ProfileView = () => {
                 )}
               </div>
             </div>
+
+            {!isPWAInstalled && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>Install CampusFlow App</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>Add to your home screen or desktop for offline access.</div>
+                </div>
+                <button type="button" onClick={openInstallExperience} className="btn btn-primary btn-compact">
+                  <Download size={14} />
+                  <span>Install App</span>
+                </button>
+              </div>
+            )}
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)', flexWrap: 'wrap', gap: 12 }}>
               <div>

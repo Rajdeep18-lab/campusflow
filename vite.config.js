@@ -9,7 +9,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: [
         'favicon.svg',
         'favicon.ico',
@@ -21,11 +21,13 @@ export default defineConfig({
         'icon-192-maskable.png',
         'icon-512-maskable.png',
         'og-image.png',
+        'sw-notifications.js',
       ],
       manifest: false, // We use public/manifest.json
       workbox: {
-        cacheId: 'campusflow-ledger-v3',
+        cacheId: 'campusflow-ledger-v4',
         cleanupOutdatedCaches: true,
+        importScripts: ['/sw-notifications.js'],
         // Cache all app shell assets
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Cache Google Fonts

@@ -14,7 +14,10 @@ import { BudgetModal } from './components/BudgetModal';
 import { DownloadReportModal } from './components/DownloadReportModal';
 import { Toast } from './components/Toast';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
+import { PWAInstallModal } from './components/PWAInstallModal';
 import { PWAUpdater, PWAOfflineIndicator } from './components/PWAStatus';
+import { NotificationCenter } from './components/NotificationCenter';
+import { NotificationPermissionModal } from './components/NotificationPermissionModal';
 import { BrandStack } from './components/brand/BrandLogo';
 
 import { DashboardView } from './views/DashboardView';
@@ -61,11 +64,14 @@ const MainContent = () => {
       {/* Portaled Overlays & Modals */}
       <OnboardingModal />
       <GlobalSearchModal />
+      <NotificationCenter />
+      <NotificationPermissionModal />
       <ExpenseDetailDrawer />
       <QuickAddExpenseModal />
       <TaskModal />
       <BudgetModal />
       <DownloadReportModal />
+      <PWAInstallModal />
       <Toast />
 
       {/* PWA Helpers */}

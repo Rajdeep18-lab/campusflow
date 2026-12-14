@@ -15,6 +15,8 @@ import {
   FileText,
   ArrowRight,
   CornerDownLeft,
+  Bell,
+  Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getCategoryColor } from '../utils/categoryColors';
@@ -34,6 +36,9 @@ export const GlobalSearchModal = () => {
     openEditTaskModal,
     setIsBudgetModalOpen,
     setIsReportModalOpen,
+    setIsNotificationCenterOpen,
+    isPWAInstalled,
+    openInstallExperience,
     toggleTheme,
     formatCurrency,
     formatDate,
@@ -76,9 +81,13 @@ export const GlobalSearchModal = () => {
     { id: 'cmd-add-exp',    label: 'Add expense',          hint: 'Log a rupee entry',       icon: Plus,            run: () => openAddExpenseModal() },
     { id: 'cmd-add-task',   label: 'Add task',             hint: 'Create assignment/todo',  icon: CheckSquare,     run: () => openAddTaskModal() },
     { id: 'cmd-budget',     label: 'Set monthly budget',   hint: 'Adjust runway limit',     icon: SlidersHorizontal, run: () => setIsBudgetModalOpen(true) },
+    { id: 'cmd-notifs',     label: 'Open notifications',   hint: 'Deadlines & alerts',      icon: Bell,            run: () => setIsNotificationCenterOpen(true) },
+    ...(!isPWAInstalled
+      ? [{ id: 'cmd-install', label: 'Install CampusFlow app', hint: 'Offline standalone app', icon: Download, run: () => openInstallExperience() }]
+      : []),
     { id: 'cmd-theme',      label: theme === 'dark' ? 'Switch to Paper (Light) theme' : 'Switch to Ink (Dark) theme', hint: 'Appearance', icon: theme === 'dark' ? Sun : Moon, run: () => toggleTheme() },
     { id: 'cmd-pdf',        label: 'Download PDF report',  hint: 'Monthly statement',       icon: FileText,        run: () => setIsReportModalOpen(true) },
-  ], [theme, openAddExpenseModal, openAddTaskModal, setIsBudgetModalOpen, toggleTheme, setIsReportModalOpen]);
+  ], [theme, isPWAInstalled, openAddExpenseModal, openAddTaskModal, setIsBudgetModalOpen, setIsNotificationCenterOpen, openInstallExperience, toggleTheme, setIsReportModalOpen]);
 
   const pages = useMemo(() => [
     { id: 'pg-dashboard', label: 'Go to Overview & Analytics', keywords: 'overview dashboard analytics charts trends', icon: LayoutDashboard, page: 'dashboard' },

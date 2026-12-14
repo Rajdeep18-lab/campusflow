@@ -9,6 +9,11 @@ import {
   User,
   Check,
   ArrowLeft,
+  Bell,
+  Volume2,
+  VolumeX,
+  RotateCcw,
+  Smartphone,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,7 +26,7 @@ const SECTIONS = [
   { id: 'set-appearance', label: 'Appearance' },
   { id: 'set-regional', label: 'Regional' },
   { id: 'set-defaults', label: 'Expense defaults' },
-  { id: 'set-notifications', label: 'Notifications' },
+  { id: 'set-notifications', label: 'Notifications & sound' },
   { id: 'set-data', label: 'Data & reports' },
   { id: 'set-security', label: 'Account & security' },
 ];
@@ -38,6 +43,12 @@ export const SettingsView = () => {
     setIsReportModalOpen,
     notifPermission,
     requestNotifications,
+    sendTestNotification,
+    previewReminderSound,
+    resetCurrentMonthBudgetAlerts,
+    isPWAInstalled,
+    canInstallNatively,
+    openInstallExperience,
     setActivePage,
     showToast,
   } = useApp();
@@ -332,45 +343,270 @@ export const SettingsView = () => {
           </label>
         </section>
 
-        {/* 4. Notifications */}
+        {/* 4. Notifications, Reminders & Sound */}
         <section id="set-notifications" className="ledger-card" style={{ scrollMarginTop: 84 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
-            <span className="label-caps">Notification Alerts</span>
-            {notifPermission !== 'granted' && (
-              <button type="button" onClick={requestNotifications} className="btn btn-secondary btn-compact">
-                Enable Browser Alerts
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+            <div>
+              <div className="label-caps">Notifications &amp; Reminders</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>
+                Permission status:{' '}
+                <strong
+                  style={{
+                    color:
+                      notifPermission === 'granted'
+                        ? 'var(--success)'
+                        : notifPermission === 'denied'
+                          ? 'var(--danger)'
+                          : 'var(--accent)',
+                  }}
+                >
+                  {notifPermission === 'granted'
+                    ? 'Allowed'
+                    : notifPermission === 'denied'
+                      ? 'Blocked in browser'
+                      : notifPermission === 'unsupported'
+                        ? 'Not supported'
+                        : 'Not requested'}
+                </strong>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {notifPermission !== 'granted' && (
+                <button type="button" onClick={requestNotifications} className="btn btn-primary btn-compact">
+                  <Bell size={14} />
+                  <span>{notifPermission === 'denied' ? 'Permission Help' : 'Enable Browser Notifications'}</span>
+                </button>
+              )}
+              <button type="button" onClick={sendTestNotification} className="btn btn-secondary btn-compact">
+                <Bell size={14} />
+                <span>Test Notification</span>
               </button>
-            )}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* Browser Push Toggle (active when permission granted) */}
             <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Budget Limit Alerts</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Notify when spending reaches 80% and 100% of monthly budget</div>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Browser &amp; PWA Alerts</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  Show desktop/device notifications when reminders trigger
+                </div>
               </div>
               <input
                 type="checkbox"
-                checked={preferences.notifBudgetLimit ?? true}
-                onChange={e => updatePreferences({ notifBudgetLimit: e.target.checked })}
+                checked={notifPermission === 'granted' && (preferences.browserNotificationsEnabled ?? true)}
+                onChange={e => {
+                  if (e.target.checked && notifPermission !== 'granted') {
+                    requestNotifications();
+                  } else {
+                    updatePreferences({ browserNotificationsEnabled: e.target.checked });
+                  }
+                }}
                 style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
               />
             </label>
 
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid var(--line)', cursor: 'pointer', gap: 12, minHeight: 44 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Task &amp; Deadline Reminders</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Periodic alerts for tasks due today and overdue items</div>
+            {/* Task & Deadline Reminders */}
+            <div style={{ paddingTop: 14, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Task &amp; Deadline Reminders</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Alerts for tasks due today, tomorrow, and upcoming assignments</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.notifTaskReminders ?? true}
+                  onChange={e => updatePreferences({ notifTaskReminders: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
+
+              {preferences.notifTaskReminders && (
+                <div className="modal-two-col" style={{ paddingLeft: 2 }}>
+                  <div>
+                    <label htmlFor="pref-reminder-timing" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                      Reminder Timing
+                    </label>
+                    <select
+                      id="pref-reminder-timing"
+                      value={preferences.reminderTiming || '1_day_before'}
+                      onChange={e => updatePreferences({ reminderTiming: e.target.value })}
+                      className="ledger-input"
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <option value="same_day">On due date only</option>
+                      <option value="1_day_before">1 day before + due date</option>
+                      <option value="3_days_before">3 days before + due date</option>
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 8 }}>
+                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 10, minHeight: 42, padding: '0 12px', borderRadius: 'var(--radius-control)', border: '1px solid var(--line)', background: 'var(--bg)' }}>
+                      <span style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 500 }}>Include overdue tasks</span>
+                      <input
+                        type="checkbox"
+                        checked={preferences.notifOverdueTasks ?? true}
+                        onChange={e => updatePreferences({ notifOverdueTasks: e.target.checked })}
+                        style={{ width: 18, height: 18, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Evening Expense Check-in</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Gentle evening reminder if no expenses were logged today</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.notifExpenseReminders ?? true}
+                  onChange={e => updatePreferences({ notifExpenseReminders: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
+            </div>
+
+            {/* Budget Threshold Alerts */}
+            <div style={{ paddingTop: 14, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Budget Threshold Alerts</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Trigger once per budget period when spending crosses chosen limits</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.notifBudgetLimit ?? true}
+                  onChange={e => updatePreferences({ notifBudgetLimit: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
+
+              {preferences.notifBudgetLimit && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {[50, 75, 90, 100].map(pct => {
+                      const thresholds = preferences.budgetAlertThresholds || { 50: false, 75: true, 90: true, 100: true };
+                      const enabled = Boolean(thresholds[pct]);
+                      return (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() =>
+                            updatePreferences({
+                              budgetAlertThresholds: { ...thresholds, [pct]: !enabled },
+                            })
+                          }
+                          aria-pressed={enabled}
+                          className={`ledger-chip${enabled ? ' active' : ''}`}
+                          style={{ minHeight: 40, padding: '0 13px' }}
+                        >
+                          {enabled && <Check size={13} strokeWidth={2.5} />}
+                          <span className="tnum">{pct}% used</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={resetCurrentMonthBudgetAlerts}
+                    className="btn btn-secondary btn-compact"
+                    title="Allow crossed thresholds to alert again this month"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Reset alert cycle</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Smart Reminder Sound Controls */}
+            <div style={{ paddingTop: 14, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    {preferences.soundEnabled ? <Volume2 size={15} color="var(--accent)" /> : <VolumeX size={15} color="var(--muted)" />}
+                    <span>Reminder Sound</span>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Play a subtle chime for new deadline and budget reminders</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.soundEnabled ?? false}
+                  onChange={e => updatePreferences({ soundEnabled: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-control)',
+                  border: '1px solid var(--line)',
+                  background: 'var(--bg)',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 180, display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <label htmlFor="pref-sound-vol" className="label-caps" style={{ flexShrink: 0 }}>
+                    Volume
+                  </label>
+                  <input
+                    id="pref-sound-vol"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={Math.round((preferences.soundVolume ?? 0.5) * 100)}
+                    onChange={e => updatePreferences({ soundVolume: Number(e.target.value) / 100 })}
+                    style={{ flex: 1, accentColor: 'var(--accent)', cursor: 'pointer', minHeight: 32 }}
+                  />
+                  <span className="tnum" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink)', minWidth: 36, textAlign: 'right' }}>
+                    {Math.round((preferences.soundVolume ?? 0.5) * 100)}%
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => previewReminderSound(preferences.soundVolume ?? 0.5)}
+                  className="btn btn-secondary btn-compact"
+                >
+                  <Volume2 size={14} />
+                  <span>Preview sound</span>
+                </button>
               </div>
-              <input
-                type="checkbox"
-                checked={preferences.notifTaskReminders ?? true}
-                onChange={e => updatePreferences({ notifTaskReminders: e.target.checked })}
-                style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
-              />
-            </label>
+            </div>
           </div>
         </section>
+
+        {/* Install CampusFlow App (hidden once installed) */}
+        {!isPWAInstalled && (
+          <section className="ledger-card" aria-label="Install CampusFlow app">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0, flex: '1 1 220px' }}>
+                <div className="label-caps" style={{ marginBottom: 4 }}>App Installation</div>
+                <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>Install CampusFlow on this device</div>
+                <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
+                  {canInstallNatively
+                    ? 'Ready for one-click installation with standalone window and offline shell.'
+                    : 'View step-by-step installation instructions for your browser or home screen.'}
+                </div>
+              </div>
+              <button type="button" onClick={openInstallExperience} className="btn btn-primary btn-compact">
+                <Smartphone size={14} />
+                <span>Install App</span>
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* 5. Data Management & Reports */}
         <section id="set-data" className="ledger-card" style={{ scrollMarginTop: 84 }}>

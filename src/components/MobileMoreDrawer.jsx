@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  Download,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +23,8 @@ export const MobileMoreDrawer = () => {
     isMobileMoreOpen,
     setIsMobileMoreOpen,
     setIsBudgetModalOpen,
+    isPWAInstalled,
+    openInstallExperience,
     profile,
     theme,
     toggleTheme,
@@ -241,6 +244,22 @@ export const MobileMoreDrawer = () => {
                 <span>{theme === 'dark' ? 'Paper mode' : 'Ink mode'}</span>
               </button>
             </div>
+
+            {/* Install App (hidden once installed) */}
+            {!isPWAInstalled && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMoreOpen(false);
+                  openInstallExperience();
+                }}
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+              >
+                <Download size={15} />
+                <span>Install CampusFlow App</span>
+              </button>
+            )}
 
             {/* Sign Out */}
             <button

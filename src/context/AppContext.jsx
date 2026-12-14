@@ -2,11 +2,18 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import {
   getNotifPermission,
   requestNotifPermission,
-  checkAndNotify,
+  loadUserNotifications,
+  saveUserNotifications,
+  getNotifStorageKeys,
+  dispatchBrowserNotification,
+  evaluateTaskReminders,
+  evaluateBudgetAlerts,
+  evaluateExpenseReminder,
+  resetBudgetAlertPeriod,
   startNotifScheduler,
   stopNotifScheduler,
-  checkBudgetAndNotify,
 } from '../services/NotificationService';
+import { playReminderChime } from '../utils/soundUtils';
 import { useAuth } from './AuthContext';
 import { migrateLocalDataToFirestore } from '../firebase/firestore';
 import { computeBudgetRunway } from '../utils/runwayUtils';
@@ -27,9 +34,15 @@ export const defaultPreferences = {
   defaultCategory: 'Food',
   defaultPaymentMethod: 'UPI',
   expenseConfirmation: true,
+  browserNotificationsEnabled: true,
   notifBudgetLimit: true,
+  budgetAlertThresholds: { 50: false, 75: true, 90: true, 100: true },
   notifExpenseReminders: true,
   notifTaskReminders: true,
+  notifOverdueTasks: true,
+  reminderTiming: '1_day_before', // 'same_day' | '1_day_before' | '3_days_before'
+  soundEnabled: false,
+  soundVolume: 0.5,
   themeMode: 'dark', // 'light' | 'dark' | 'system'
 };
 
@@ -176,7 +189,15 @@ export const AppProvider = ({ children }) => {
 
       const savedPreferences = localStorage.getItem(keys.preferences);
       if (savedPreferences) {
-        loadedPreferences = { ...defaultPreferences, ...JSON.parse(savedPreferences) };
+        const parsedPrefs = JSON.parse(savedPreferences);
+        loadedPreferences = {
+          ...defaultPreferences,
+          ...parsedPrefs,
+          budgetAlertThresholds: {
+            ...defaultPreferences.budgetAlertThresholds,
+            ...(parsedPrefs?.budgetAlertThresholds || {}),
+          },
+        };
       }
     } catch (e) {
       console.error('[CampusFlow] Failed to load data from storage:', e);
@@ -201,7 +222,7 @@ export const AppProvider = ({ children }) => {
   const [customCategories, setCustomCategories] = useState(initialData.categories);
   const [preferences, setPreferences] = useState(initialData.preferences);
 
-  // When authenticated user changes, reload data
+  // When authenticated user changes, reload data and user-scoped notifications
   useEffect(() => {
     const data = loadInitialData(currentUid);
     setProfile(data.profile);
@@ -210,6 +231,7 @@ export const AppProvider = ({ children }) => {
     setTodos(data.todos);
     setCustomCategories(data.categories);
     setPreferences(data.preferences);
+    setNotifications(loadUserNotifications(currentUid));
   }, [currentUid, loadInitialData]);
 
   // UI & Navigation States
@@ -235,8 +257,22 @@ export const AppProvider = ({ children }) => {
     });
   }, []);
 
-  // Notification permission state
+  // Notification permission & Notification Center state (user-scoped)
   const [notifPermission, setNotifPermission] = useState(() => getNotifPermission());
+  const [notifications, setNotifications] = useState(() => loadUserNotifications(currentUid));
+  const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+  const [isNotifPermissionModalOpen, setIsNotifPermissionModalOpen] = useState(false);
+
+  // PWA Installation state
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isPWAInstalled, setIsPWAInstalled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator?.standalone === true
+    );
+  });
+  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
 
   // Modal & Detail States
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
@@ -384,12 +420,12 @@ export const AppProvider = ({ children }) => {
   // ── Currency and Date Formatting Helpers ──
   const currencySymbol = CURRENCY_SYMBOLS[preferences.currency] || '₹';
 
-  const formatCurrency = (amount) => {
+  const formatCurrency = useCallback((amount) => {
     const num = Number(amount) || 0;
     return `${currencySymbol}${num.toLocaleString('en-IN')}`;
-  };
+  }, [currencySymbol]);
 
-  const formatDate = (dateString) => {
+  const formatDate = useCallback((dateString) => {
     if (!dateString) return '';
     try {
       const parts = dateString.split('-');
@@ -403,64 +439,322 @@ export const AppProvider = ({ children }) => {
     } catch {
       return dateString;
     }
-  };
+  }, [preferences.dateFormat]);
 
-  // ── Notification helpers ──
-  const todosRef = useRef(todos);
-  useEffect(() => { todosRef.current = todos; }, [todos]);
-
-  const goToTodos = useCallback(() => {
-    try {
-      setActivePage('todos');
-      if (typeof window !== 'undefined') window.focus();
-    } catch { /* ignore */ }
-  }, [setActivePage]);
-
-  const goToExpenses = useCallback(() => {
-    try {
-      setActivePage('expenses');
-      if (typeof window !== 'undefined') window.focus();
-    } catch { /* ignore */ }
-  }, [setActivePage]);
-
-  // Scheduler for notifications
+  // ── Persist user-scoped notifications ──
   useEffect(() => {
-    try {
-      if (notifPermission === 'granted') {
-        startNotifScheduler(
-          () => todosRef.current,
-          goToTodos,
-          preferences.notifTaskReminders
-        );
-      } else {
-        stopNotifScheduler();
+    saveUserNotifications(currentUid, notifications);
+  }, [notifications, currentUid]);
+
+  // ── PWA Install & Shortcut Handlers ──
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(display-mode: standalone)');
+    const onDisplayChange = (e) => {
+      if (e.matches) {
+        setIsPWAInstalled(true);
+        setDeferredInstallPrompt(null);
       }
-    } catch { /* ignore */ }
-    return () => { try { stopNotifScheduler(); } catch { /* ignore */ } };
-  }, [notifPermission, goToTodos, preferences.notifTaskReminders]);
+    };
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const onAppInstalled = () => {
+      setIsPWAInstalled(true);
+      setDeferredInstallPrompt(null);
+      setIsInstallModalOpen(false);
+      showToast('CampusFlow installed on your device!', 'success');
+    };
 
-  // Check budget limit alert
+    media.addEventListener?.('change', onDisplayChange);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+
+    return () => {
+      media.removeEventListener?.('change', onDisplayChange);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, [showToast]);
+
+  // Handle manifest shortcuts (?action=add-expense / ?action=add-task) and notification ?page=
   useEffect(() => {
-    if (notifPermission === 'granted' && preferences.notifBudgetLimit && monthlyBudget > 0) {
-      checkBudgetAndNotify(monthlyExpensesTotal, monthlyBudget, goToExpenses);
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get('action');
+    const page = params.get('page');
+    let handled = false;
+    if (page && ['dashboard', 'expenses', 'todos', 'calendar', 'profile', 'settings'].includes(page)) {
+      setActivePage(page);
+      handled = true;
     }
-  }, [monthlyBudget, expenses, notifPermission, preferences.notifBudgetLimit, goToExpenses]);
+    if (action === 'add-expense') {
+      openAddExpenseModal();
+      handled = true;
+    } else if (action === 'add-task') {
+      openAddTaskModal();
+      handled = true;
+    }
+    if (handled) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [setActivePage, openAddExpenseModal, openAddTaskModal]);
 
-  const requestNotifications = async () => {
-    try {
-      const result = await requestNotifPermission();
-      setNotifPermission(result);
-      if (result === 'granted') {
-        showToast("Notifications enabled! You'll receive budget and task alerts.", 'success');
-        if (preferences.notifTaskReminders) checkAndNotify(todos, goToTodos);
-      } else if (result === 'denied') {
-        showToast('Notifications blocked. Enable them in browser settings.', 'danger');
+  // Listen to Service Worker notification clicks while app is open
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onSWMessage = (event) => {
+      if (event.data?.type === 'NOTIFICATION_NAVIGATE' && event.data?.page) {
+        setActivePage(event.data.page);
       }
-      return result;
+    };
+    navigator.serviceWorker.addEventListener('message', onSWMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onSWMessage);
+  }, [setActivePage]);
+
+  const triggerInstallPrompt = useCallback(async () => {
+    if (!deferredInstallPrompt) return 'unavailable';
+    try {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredInstallPrompt(null);
+        setIsPWAInstalled(true);
+      }
+      return outcome;
     } catch {
-      return 'unsupported';
+      return 'unavailable';
     }
-  };
+  }, [deferredInstallPrompt]);
+
+  const openInstallExperience = useCallback(async () => {
+    if (isPWAInstalled) return;
+    if (deferredInstallPrompt) {
+      await triggerInstallPrompt();
+    } else {
+      setIsInstallModalOpen(true);
+    }
+  }, [isPWAInstalled, deferredInstallPrompt, triggerInstallPrompt]);
+
+  // ── Smart Notification & Sound Helpers ──
+  const todosRef = useRef(todos);
+  const expensesRef = useRef(expenses);
+  const prefsRef = useRef(preferences);
+  const uidRef = useRef(currentUid);
+
+  useEffect(() => { todosRef.current = todos; }, [todos]);
+  useEffect(() => { expensesRef.current = expenses; }, [expenses]);
+  useEffect(() => { prefsRef.current = preferences; }, [preferences]);
+  useEffect(() => { uidRef.current = currentUid; }, [currentUid]);
+
+  const pushNotificationItems = useCallback((newItems, { allowSound = true, allowBrowser = true } = {}) => {
+    if (!Array.isArray(newItems) || newItems.length === 0) return;
+
+    const addedItems = [];
+    setNotifications(prev => {
+      const existingDedup = new Set(prev.map(n => n.dedupKey).filter(Boolean));
+      const fresh = newItems.filter(item => !item.dedupKey || !existingDedup.has(item.dedupKey));
+      if (fresh.length === 0) return prev;
+      addedItems.push(...fresh);
+      return [...fresh, ...prev].slice(0, 40);
+    });
+
+    if (addedItems.length === 0) return;
+
+    const activePrefs = prefsRef.current;
+    const wantsSound = allowSound && Boolean(activePrefs.soundEnabled);
+    if (wantsSound) {
+      playReminderChime({ volume: activePrefs.soundVolume ?? 0.5 });
+    }
+
+    if (
+      allowBrowser &&
+      activePrefs.browserNotificationsEnabled !== false &&
+      getNotifPermission() === 'granted'
+    ) {
+      // Dispatch at most top 2 browser alerts per batch to stay calm & non-intrusive
+      addedItems.slice(0, 2).forEach(item => {
+        dispatchBrowserNotification({
+          title: item.title,
+          body: item.message,
+          tag: item.dedupKey || item.id,
+          targetPage: item.targetPage || 'dashboard',
+          silent: wantsSound, // avoid double OS sound if CampusFlow chime played
+          onClick: (page) => setActivePage(page),
+        });
+      });
+    }
+  }, [setActivePage]);
+
+  // Listen for Service Worker update events to add an app_update notification
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onSwUpdate = () => {
+      const todayKey = getLocalDateStr();
+      pushNotificationItems(
+        [
+          {
+            id: `notif-app-update-${todayKey}`,
+            dedupKey: `app-update-${todayKey}`,
+            category: 'app_update',
+            title: 'CampusFlow update ready',
+            message: 'A new version of CampusFlow is available. Reload from the update prompt to apply it.',
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetPage: 'dashboard',
+            targetId: null,
+          },
+        ],
+        { allowSound: false, allowBrowser: false }
+      );
+    };
+    window.addEventListener('campusflow-sw-update', onSwUpdate);
+    return () => window.removeEventListener('campusflow-sw-update', onSwUpdate);
+  }, [pushNotificationItems]);
+
+  const runSmartReminderEvaluation = useCallback(() => {
+    const uid = uidRef.current;
+    const activePrefs = prefsRef.current;
+    const taskItems = evaluateTaskReminders({
+      uid,
+      todos: todosRef.current,
+      preferences: activePrefs,
+      formatDate,
+    });
+    const expenseItems = evaluateExpenseReminder({
+      uid,
+      expenses: expensesRef.current,
+      preferences: activePrefs,
+    });
+    const combined = [...taskItems, ...expenseItems];
+    if (combined.length > 0) {
+      pushNotificationItems(combined);
+    }
+  }, [formatDate, pushNotificationItems]);
+
+  // Periodic scheduler for task & expense reminders (populates Notification Center + optional Web/Sound)
+  useEffect(() => {
+    startNotifScheduler(() => {
+      runSmartReminderEvaluation();
+    }, 15 * 60 * 1000);
+    return () => { stopNotifScheduler(); };
+  }, [runSmartReminderEvaluation, currentUid, todos, preferences.notifTaskReminders, preferences.notifOverdueTasks, preferences.reminderTiming, preferences.notifExpenseReminders]);
+
+  // Reactive check for budget threshold alerts (50%, 75%, 90%, 100%)
+  useEffect(() => {
+    const monthPrefix = getLocalDateStr().substring(0, 7);
+    const monthSpent = expenses
+      .filter(e => e.date && e.date.startsWith(monthPrefix))
+      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+    const alerts = evaluateBudgetAlerts({
+      uid: currentUid,
+      monthlySpent: monthSpent,
+      monthlyBudget,
+      preferences,
+      formatCurrency,
+    });
+    if (alerts.length > 0) {
+      pushNotificationItems(alerts);
+    }
+  }, [currentUid, expenses, monthlyBudget, preferences, formatCurrency, pushNotificationItems]);
+
+  const markNotificationRead = useCallback((id) => {
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications(prev => prev.map(n => (n.read ? n : { ...n, read: true })));
+  }, []);
+
+  const clearAllNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter(n => !n.read).length,
+    [notifications]
+  );
+
+  // Opens explanation dialog before requesting browser permission
+  const requestNotifications = useCallback(() => {
+    const currentPerm = getNotifPermission();
+    setNotifPermission(currentPerm);
+    if (currentPerm === 'granted') {
+      setPreferences(prev => ({ ...prev, browserNotificationsEnabled: true }));
+      runSmartReminderEvaluation();
+      return currentPerm;
+    }
+    setIsNotifPermissionModalOpen(true);
+    return currentPerm;
+  }, [runSmartReminderEvaluation]);
+
+  const confirmAndRequestNotifications = useCallback(async () => {
+    const result = await requestNotifPermission();
+    setNotifPermission(result);
+    setIsNotifPermissionModalOpen(false);
+    if (result === 'granted') {
+      setPreferences(prev => ({ ...prev, browserNotificationsEnabled: true }));
+      showToast('Browser notifications enabled!', 'success');
+      runSmartReminderEvaluation();
+    } else if (result === 'denied') {
+      setPreferences(prev => ({ ...prev, browserNotificationsEnabled: false }));
+      showToast('Notifications blocked in browser settings.', 'danger');
+    }
+    return result;
+  }, [runSmartReminderEvaluation, showToast]);
+
+  const sendTestNotification = useCallback(async () => {
+    const testItem = {
+      id: `notif-test-${Date.now()}`,
+      dedupKey: null,
+      category: 'task_upcoming',
+      title: 'Test ledger reminder',
+      message: 'Smart reminders and notification routing are working on this device.',
+      createdAt: new Date().toISOString(),
+      read: false,
+      targetPage: 'settings',
+      targetId: null,
+    };
+    setNotifications(prev => [testItem, ...prev].slice(0, 40));
+
+    if (preferences.soundEnabled) {
+      await playReminderChime({ volume: preferences.soundVolume ?? 0.5, forcePreview: true });
+    }
+
+    const perm = getNotifPermission();
+    setNotifPermission(perm);
+    if (perm === 'granted' && preferences.browserNotificationsEnabled !== false) {
+      await dispatchBrowserNotification({
+        title: testItem.title,
+        body: testItem.message,
+        tag: `campusflow-test-${Date.now()}`,
+        targetPage: 'settings',
+        silent: Boolean(preferences.soundEnabled),
+        onClick: (p) => setActivePage(p),
+      });
+      showToast('Test notification sent!', 'success');
+    } else {
+      showToast('Test reminder added to your Notification Center.', 'info');
+    }
+  }, [preferences.soundEnabled, preferences.soundVolume, preferences.browserNotificationsEnabled, setActivePage, showToast]);
+
+  const previewReminderSound = useCallback(async (volumeOverride) => {
+    const ok = await playReminderChime({
+      volume: volumeOverride ?? preferences.soundVolume ?? 0.5,
+      forcePreview: true,
+    });
+    if (!ok) {
+      showToast('Audio playback is unavailable or volume is muted.', 'info');
+    }
+  }, [preferences.soundVolume, showToast]);
+
+  const resetCurrentMonthBudgetAlerts = useCallback(() => {
+    const monthPrefix = getLocalDateStr().substring(0, 7);
+    resetBudgetAlertPeriod(currentUid, monthPrefix);
+    showToast('Budget alert cycle reset for this month.', 'info');
+  }, [currentUid, showToast]);
 
   // Greeting Generator
   const getGreeting = () => {
@@ -743,6 +1037,7 @@ export const AppProvider = ({ children }) => {
 
   const resetAllDataToDefaults = () => {
     const keys = getUserStorageKeys(currentUid);
+    const notifKeys = getNotifStorageKeys(currentUid);
     try {
       localStorage.removeItem(keys.profile);
       localStorage.removeItem(keys.expenses);
@@ -750,6 +1045,8 @@ export const AppProvider = ({ children }) => {
       localStorage.removeItem(keys.todos);
       localStorage.removeItem(keys.categories);
       localStorage.removeItem(keys.preferences);
+      localStorage.removeItem(notifKeys.list);
+      localStorage.removeItem(notifKeys.fired);
     } catch (e) {
       console.error(e);
     }
@@ -759,6 +1056,7 @@ export const AppProvider = ({ children }) => {
     setTodos([]);
     setCustomCategories([]);
     setPreferences(defaultPreferences);
+    setNotifications([]);
     setActivePage('dashboard');
     showToast('Your user data has been reset.', 'info');
   };
@@ -869,9 +1167,30 @@ export const AppProvider = ({ children }) => {
         importDataFromJSON,
         resetAllDataToDefaults,
 
-        // Notifications
+        // Notifications & Sound
         notifPermission,
         requestNotifications,
+        confirmAndRequestNotifications,
+        isNotifPermissionModalOpen,
+        setIsNotifPermissionModalOpen,
+        notifications,
+        unreadNotificationsCount,
+        isNotificationCenterOpen,
+        setIsNotificationCenterOpen,
+        markNotificationRead,
+        markAllNotificationsRead,
+        clearAllNotifications,
+        sendTestNotification,
+        previewReminderSound,
+        resetCurrentMonthBudgetAlerts,
+
+        // PWA Install
+        canInstallNatively: Boolean(deferredInstallPrompt) && !isPWAInstalled,
+        isPWAInstalled,
+        isInstallModalOpen,
+        setIsInstallModalOpen,
+        triggerInstallPrompt,
+        openInstallExperience,
 
         // Dynamic Calculations
         todayExpensesTotal,

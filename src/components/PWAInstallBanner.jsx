@@ -1,53 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Download, X } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import { Portal } from './ui/Portal';
 import { BrandMark } from './brand/BrandLogo';
 
 export const PWAInstallBanner = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [show, setShow] = useState(false);
+  const { canInstallNatively, isPWAInstalled, triggerInstallPrompt } = useApp();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('pwa-install-dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [installing, setInstalling] = useState(false);
 
-  useEffect(() => {
-    if (localStorage.getItem('pwa-install-dismissed') === 'true') return;
-
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setShow(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handler);
-
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setShow(false);
-    }
-
-    const onInstalled = () => setShow(false);
-    window.addEventListener('appinstalled', onInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
-  }, []);
-
   const handleInstall = async () => {
-    if (!deferredPrompt) return;
     setInstalling(true);
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') setShow(false);
-    setInstalling(false);
-    setDeferredPrompt(null);
+    try {
+      const outcome = await triggerInstallPrompt();
+      if (outcome === 'accepted') {
+        setDismissed(true);
+      }
+    } finally {
+      setInstalling(false);
+    }
   };
 
   const handleDismiss = () => {
-    setShow(false);
-    localStorage.setItem('pwa-install-dismissed', 'true');
+    setDismissed(true);
+    try {
+      localStorage.setItem('pwa-install-dismissed', 'true');
+    } catch { /* ignore */ }
   };
 
-  if (!show) return null;
+  if (isPWAInstalled || !canInstallNatively || dismissed) return null;
 
   return (
     <Portal>
@@ -94,7 +81,7 @@ export const PWAInstallBanner = () => {
           </div>
         </div>
 
-        <button type="button" onClick={handleInstall} disabled={installing} className="btn btn-primary" style={{ minHeight: 36, padding: '0 12px', fontSize: 12.5 }}>
+        <button type="button" onClick={handleInstall} disabled={installing} className="btn btn-primary btn-compact">
           <Download size={13} />
           <span>{installing ? 'Installing...' : 'Install'}</span>
         </button>

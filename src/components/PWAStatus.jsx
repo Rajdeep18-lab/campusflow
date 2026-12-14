@@ -9,18 +9,22 @@ export const PWAUpdater = () => {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
+    const notifyUpdate = (reg) => {
+      setNeedRefresh(true);
+      setRegistration(reg);
+      window.dispatchEvent(new Event('campusflow-sw-update'));
+    };
+
     const handleSWUpdate = (reg) => {
       if (reg.waiting) {
-        setNeedRefresh(true);
-        setRegistration(reg);
+        notifyUpdate(reg);
       }
       reg.addEventListener('updatefound', () => {
         const newSW = reg.installing;
         if (!newSW) return;
         newSW.addEventListener('statechange', () => {
           if (newSW.state === 'installed' && navigator.serviceWorker.controller) {
-            setNeedRefresh(true);
-            setRegistration(reg);
+            notifyUpdate(reg);
           }
         });
       });
@@ -63,7 +67,7 @@ export const PWAUpdater = () => {
         <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)' }}>
           A new version of CampusFlow is ready
         </span>
-        <button type="button" onClick={handleUpdate} className="btn btn-primary" style={{ minHeight: 32, padding: '0 12px', fontSize: 12 }}>
+        <button type="button" onClick={handleUpdate} className="btn btn-primary btn-compact">
           <RefreshCw size={12} />
           <span>Update</span>
         </button>
