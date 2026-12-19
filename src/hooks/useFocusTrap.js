@@ -15,6 +15,11 @@ const FOCUSABLE_SELECTOR = [
  */
 export const useFocusTrap = (containerRef, isOpen, onClose) => {
   const prevFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,7 +43,7 @@ export const useFocusTrap = (containerRef, isOpen, onClose) => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -79,5 +84,5 @@ export const useFocusTrap = (containerRef, isOpen, onClose) => {
         }
       }
     };
-  }, [isOpen, containerRef, onClose]);
+  }, [isOpen, containerRef]);
 };

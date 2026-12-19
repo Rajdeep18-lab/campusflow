@@ -21,6 +21,7 @@ import { NotificationPermissionModal } from './components/NotificationPermission
 import { BrandStack } from './components/brand/BrandLogo';
 
 import { DashboardView } from './views/DashboardView';
+import { AnalyticsView } from './views/AnalyticsView';
 import { ExpenseView } from './views/ExpenseView';
 import { TodoView } from './views/TodoView';
 import { CalendarView } from './views/CalendarView';
@@ -33,8 +34,8 @@ const MainContent = () => {
 
   const renderView = () => {
     switch (activePage) {
-      case 'dashboard':
-      case 'analytics': return <DashboardView />;
+      case 'dashboard': return <DashboardView />;
+      case 'analytics': return <AnalyticsView />;
       case 'expenses':  return <ExpenseView />;
       case 'todos':     return <TodoView />;
       case 'calendar':  return <CalendarView />;

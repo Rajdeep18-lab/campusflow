@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard,
+  BarChart3,
   Receipt,
   CheckSquare,
   CalendarDays,
@@ -14,12 +15,13 @@ import { useAuth } from '../../context/AuthContext';
 import { RailBrandMark } from '../brand/BrandLogo';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-  { id: 'expenses',  label: 'Expenses', icon: Receipt },
-  { id: 'todos',     label: 'Tasks',    icon: CheckSquare },
-  { id: 'calendar',  label: 'Calendar', icon: CalendarDays },
-  { id: 'profile',   label: 'Profile',  icon: User },
-  { id: 'settings',  label: 'Settings', icon: Settings },
+  { id: 'dashboard', label: 'Overview',  icon: LayoutDashboard },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'expenses',  label: 'Expenses',  icon: Receipt },
+  { id: 'todos',     label: 'Tasks',     icon: CheckSquare },
+  { id: 'calendar',  label: 'Calendar',  icon: CalendarDays },
+  { id: 'profile',   label: 'Profile',   icon: User },
+  { id: 'settings',  label: 'Settings',  icon: Settings },
 ];
 
 export const NavRail = () => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  BarChart3,
   CheckSquare,
   User,
   Settings,
@@ -70,9 +71,10 @@ export const MobileMoreDrawer = () => {
   };
 
   const MENU_ITEMS = [
-    { id: 'todos',    title: 'Tasks & Deadlines', desc: `${pendingTasksCount} pending tasks`, icon: CheckSquare },
-    { id: 'profile',  title: 'Profile & Account', desc: 'Avatar, name, auth provider, password', icon: User },
-    { id: 'settings', title: 'Settings',          desc: 'Theme, currency, defaults, JSON backup', icon: Settings },
+    { id: 'analytics', title: 'Analytics & Insights', desc: 'Charts, category breakdown, spending trends', icon: BarChart3 },
+    { id: 'todos',     title: 'Tasks & Deadlines',    desc: `${pendingTasksCount} pending tasks`, icon: CheckSquare },
+    { id: 'profile',   title: 'Profile & Account',    desc: 'Avatar, name, auth provider, password', icon: User },
+    { id: 'settings',  title: 'Settings',             desc: 'Theme, currency, defaults, JSON backup', icon: Settings },
   ];
 
   return (

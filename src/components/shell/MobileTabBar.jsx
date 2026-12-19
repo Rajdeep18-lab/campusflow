@@ -17,7 +17,7 @@ export const MobileTabBar = () => {
     openAddExpenseModal,
   } = useApp();
 
-  const isMoreActive = isMobileMoreOpen || ['todos', 'profile', 'settings'].includes(activePage);
+  const isMoreActive = isMobileMoreOpen || ['analytics', 'todos', 'profile', 'settings'].includes(activePage);
 
   return (
     <nav className="mobile-tabbar" aria-label="Mobile Navigation">

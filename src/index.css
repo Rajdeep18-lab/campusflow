@@ -20,8 +20,8 @@
   --color-ink-bg: #14130F;
   --color-ink-surface: #1D1B16;
   --color-ink-text: #F1EBDD;
-  --color-ink-muted: #B2AB9B;
-  --color-ink-line: #38342B;
+  --color-ink-muted: #B8B09F;
+  --color-ink-line: #39352C;
   --color-ink-accent: #E8A24A;
   --color-ink-accent-soft: #3A2C18;
 
@@ -131,10 +131,10 @@
   color-scheme: dark;
   --bg:           #14130F;
   --surface:      #1D1B16;
-  --surface-2:    #25221B;
+  --surface-2:    #252219;
   --ink:          #F1EBDD;
-  --muted:        #B2AB9B;
-  --line:         #38342B;
+  --muted:        #B8B09F;
+  --line:         #39352C;
   --line-subtle:  #2B2820;
   --accent:       #E8A24A;
   --accent-hover: #F2B260;
@@ -143,10 +143,10 @@
   --success:      #7FC8A0;
   --on-success:   #14130F;
   --warning:      #E8A24A;
-  --danger:       #F06E5E;
+  --danger:       #E47B72;
   --on-danger:    #14130F;
-  --danger-soft:  rgba(240, 110, 94, 0.14);
-  --danger-border: rgba(240, 110, 94, 0.45);
+  --danger-soft:  rgba(228, 123, 114, 0.14);
+  --danger-border: rgba(228, 123, 114, 0.45);
   --focus-ring:   0 0 0 3px rgba(232, 162, 74, 0.28);
 
   --cat-mess:      #67B986;
