@@ -191,11 +191,11 @@ export const AnalyticsView = () => {
   }, [expenses, monthlyBudget]);
 
   // Chart colors from theme
-  const inkColor = isDark ? '#F1EBDD' : '#1D1B16';
-  const mutedColor = isDark ? '#B8B09F' : '#595347';
-  const gridColor = isDark ? 'rgba(57, 53, 44, 0.55)' : 'rgba(213, 201, 178, 0.55)';
-  const accentColor = isDark ? '#E8A24A' : '#9E3F0C';
-  const barBg = isDark ? 'rgba(232, 162, 74, 0.72)' : 'rgba(158, 63, 12, 0.78)';
+  const inkColor = isDark ? '#F3F4F6' : '#1D1B16';
+  const mutedColor = isDark ? '#A1AAB8' : '#595347';
+  const gridColor = isDark ? 'rgba(43, 52, 68, 0.65)' : 'rgba(213, 201, 178, 0.55)';
+  const accentColor = isDark ? '#F2B84B' : '#9E3F0C';
+  const barBg = isDark ? 'rgba(242, 184, 75, 0.78)' : 'rgba(158, 63, 12, 0.78)';
 
   // Trend chart data
   const trendChartData = useMemo(() => {
@@ -256,10 +256,10 @@ export const AnalyticsView = () => {
           },
         },
         tooltip: {
-          backgroundColor: isDark ? '#252219' : '#FBF8F1',
+          backgroundColor: isDark ? '#1D2430' : '#FBF8F1',
           titleColor: inkColor,
           bodyColor: inkColor,
-          borderColor: isDark ? '#39352C' : '#D5C9B2',
+          borderColor: isDark ? '#2B3444' : '#D5C9B2',
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -300,7 +300,7 @@ export const AnalyticsView = () => {
         {
           data: categoryBreakdown.map((c) => c.amount),
           backgroundColor: categoryBreakdown.map((c) => c.color),
-          borderColor: isDark ? '#1D1B16' : '#FBF8F1',
+          borderColor: isDark ? '#171C26' : '#FBF8F1',
           borderWidth: 2,
           hoverOffset: 6,
         },
@@ -317,10 +317,10 @@ export const AnalyticsView = () => {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: isDark ? '#252219' : '#FBF8F1',
+          backgroundColor: isDark ? '#1D2430' : '#FBF8F1',
           titleColor: inkColor,
           bodyColor: inkColor,
-          borderColor: isDark ? '#39352C' : '#D5C9B2',
+          borderColor: isDark ? '#2B3444' : '#D5C9B2',
           borderWidth: 1,
           padding: 10,
           callbacks: {

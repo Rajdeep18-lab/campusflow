@@ -49,10 +49,9 @@ export const PWAUpdater = () => {
       <div
         style={{
           position: 'fixed',
-          top: 'calc(env(safe-area-inset-top, 0px) + 64px)',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          maxWidth: 'calc(100vw - 28px)',
+          bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)',
+          right: 20,
+          maxWidth: 'calc(100vw - 40px)',
           zIndex: 'var(--z-toast)',
           background: 'var(--surface)',
           border: '1px solid var(--line)',
