@@ -19,9 +19,13 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 const CATEGORY_META = {
   task_overdue: { icon: AlertTriangle, color: 'var(--danger)', label: 'Overdue' },
   task_upcoming: { icon: CalendarClock, color: 'var(--accent)', label: 'Deadline' },
+  task_created: { icon: Clock, color: 'var(--accent)', label: 'Task' },
+  task_completed: { icon: Check, color: 'var(--success)', label: 'Completed' },
   budget_warning: { icon: Wallet, color: 'var(--warning)', label: 'Budget' },
   budget_exhausted: { icon: AlertTriangle, color: 'var(--danger)', label: 'Limit' },
+  expense_added: { icon: Wallet, color: 'var(--success)', label: 'Expense' },
   expense_reminder: { icon: Clock, color: 'var(--color-info)', label: 'Ledger' },
+  calendar_event: { icon: CalendarClock, color: 'var(--accent)', label: 'Calendar' },
   app_update: { icon: Sparkles, color: 'var(--success)', label: 'Update' },
 };
 
@@ -47,6 +51,7 @@ export const NotificationCenter = () => {
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
     clearAllNotifications,
     setActivePage,
     formatDate,
@@ -56,6 +61,7 @@ export const NotificationCenter = () => {
   } = useApp();
 
   const [tab, setTab] = useState('all'); // 'all' | 'unread'
+  const [confirmClear, setConfirmClear] = useState(false);
   const panelRef = useRef(null);
 
   const handleClose = () => setIsNotificationCenterOpen(false);
@@ -171,21 +177,34 @@ export const NotificationCenter = () => {
           </div>
         </button>
 
-        {!item.read && (
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, alignSelf: 'center', flexShrink: 0 }}>
+          {!item.read && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                markNotificationRead(item.id);
+              }}
+              className="btn-icon"
+              aria-label={`Mark "${item.title}" as read`}
+              title="Mark as read"
+            >
+              <Check size={15} />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              markNotificationRead(item.id);
+              deleteNotification(item.id);
             }}
             className="btn-icon"
-            aria-label={`Mark "${item.title}" as read`}
-            title="Mark as read"
-            style={{ alignSelf: 'center', flexShrink: 0 }}
+            aria-label={`Delete "${item.title}"`}
+            title="Delete notification"
           >
-            <Check size={15} />
+            <X size={14} />
           </button>
-        )}
+        </div>
       </div>
     );
   };
@@ -313,7 +332,7 @@ export const NotificationCenter = () => {
               {notifications.length > 0 && (
                 <button
                   type="button"
-                  onClick={clearAllNotifications}
+                  onClick={() => setConfirmClear(v => !v)}
                   className="btn-icon"
                   aria-label="Clear all notifications"
                   title="Clear all notifications"
@@ -323,6 +342,41 @@ export const NotificationCenter = () => {
               )}
             </div>
           </div>
+
+          {confirmClear && notifications.length > 0 && (
+            <div
+              style={{
+                padding: '10px 18px',
+                borderBottom: '1px solid var(--danger-border)',
+                background: 'var(--danger-soft)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexShrink: 0,
+              }}
+            >
+              <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--danger)' }}>
+                Clear all {notifications.length} notifications?
+              </span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" onClick={() => setConfirmClear(false)} className="btn btn-secondary btn-compact">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAllNotifications();
+                    setConfirmClear(false);
+                  }}
+                  className="btn btn-primary btn-compact"
+                  style={{ background: 'var(--danger)', borderColor: 'var(--danger)' }}
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Browser Permission Prompt Banner (non-intrusive, only if default & not dismissed) */}
           {notifPermission === 'default' && preferences?.browserNotificationsEnabled !== false && (

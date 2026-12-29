@@ -9,6 +9,8 @@ import {
   evaluateTaskReminders,
   evaluateBudgetAlerts,
   evaluateExpenseReminder,
+  evaluateCalendarReminders,
+  isWithinQuietHours,
   resetBudgetAlertPeriod,
   startNotifScheduler,
   stopNotifScheduler,
@@ -34,13 +36,19 @@ export const defaultPreferences = {
   defaultCategory: 'Food',
   defaultPaymentMethod: 'UPI',
   expenseConfirmation: true,
+  notificationsEnabled: true,
   browserNotificationsEnabled: true,
   notifBudgetLimit: true,
   budgetAlertThresholds: { 50: false, 75: true, 90: true, 100: true },
   notifExpenseReminders: true,
   notifTaskReminders: true,
   notifOverdueTasks: true,
+  notifCalendarReminders: true,
   reminderTiming: '1_day_before', // 'same_day' | '1_day_before' | '3_days_before'
+  quietHoursEnabled: false,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  toastDuration: 3500,
   soundEnabled: false,
   soundVolume: 0.5,
   themeMode: 'dark', // 'light' | 'dark' | 'system'
@@ -239,7 +247,7 @@ export const AppProvider = ({ children }) => {
   const setActivePage = useCallback((page) => {
     setActivePageState(page === 'analytics' ? 'dashboard' : page);
   }, []);
-  const [toastMessage, setToastMessage] = useState(null);
+  const [toasts, setToasts] = useState([]);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
   const [railPinned, setRailPinned] = useState(() => {
     try {
@@ -372,15 +380,23 @@ export const AppProvider = ({ children }) => {
     }
   }, [preferences, currentUid]);
 
-  // Toast Helper with timer cleanup
-  const toastTimerRef = useRef(null);
-  const showToast = useCallback((message, type = 'success') => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastMessage({ message, type, id: Date.now() });
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-      toastTimerRef.current = null;
-    }, 3500);
+  // Stacked Instant Toast Helpers (pause/dismiss handled per toast item)
+  const dismissToast = useCallback((id) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const showToast = useCallback((message, type = 'success', options = {}) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts(prev => [
+      {
+        id,
+        message,
+        type,
+        duration: options.duration ?? prefsRef.current?.toastDuration ?? 3500,
+      },
+      ...prev,
+    ].slice(0, 4));
+    return id;
   }, []);
 
   // Atomic Modal Openers (prevents stale editing state or unopened modals)
@@ -550,6 +566,8 @@ export const AppProvider = ({ children }) => {
 
   const pushNotificationItems = useCallback((newItems, { allowSound = true, allowBrowser = true } = {}) => {
     if (!Array.isArray(newItems) || newItems.length === 0) return;
+    const activePrefs = prefsRef.current;
+    if (activePrefs.notificationsEnabled === false) return;
 
     const addedItems = [];
     setNotifications(prev => {
@@ -562,13 +580,14 @@ export const AppProvider = ({ children }) => {
 
     if (addedItems.length === 0) return;
 
-    const activePrefs = prefsRef.current;
-    const wantsSound = allowSound && Boolean(activePrefs.soundEnabled);
+    const quietNow = isWithinQuietHours(activePrefs);
+    const wantsSound = !quietNow && allowSound && Boolean(activePrefs.soundEnabled);
     if (wantsSound) {
       playReminderChime({ volume: activePrefs.soundVolume ?? 0.5 });
     }
 
     if (
+      !quietNow &&
       allowBrowser &&
       activePrefs.browserNotificationsEnabled !== false &&
       getNotifPermission() === 'granted'
@@ -616,6 +635,7 @@ export const AppProvider = ({ children }) => {
   const runSmartReminderEvaluation = useCallback(() => {
     const uid = uidRef.current;
     const activePrefs = prefsRef.current;
+    if (activePrefs.notificationsEnabled === false) return;
     const taskItems = evaluateTaskReminders({
       uid,
       todos: todosRef.current,
@@ -627,7 +647,13 @@ export const AppProvider = ({ children }) => {
       expenses: expensesRef.current,
       preferences: activePrefs,
     });
-    const combined = [...taskItems, ...expenseItems];
+    const calendarItems = evaluateCalendarReminders({
+      uid,
+      todos: todosRef.current,
+      preferences: activePrefs,
+      formatDate,
+    });
+    const combined = [...taskItems, ...calendarItems, ...expenseItems];
     if (combined.length > 0) {
       pushNotificationItems(combined);
     }
@@ -639,7 +665,7 @@ export const AppProvider = ({ children }) => {
       runSmartReminderEvaluation();
     }, 15 * 60 * 1000);
     return () => { stopNotifScheduler(); };
-  }, [runSmartReminderEvaluation, currentUid, todos, preferences.notifTaskReminders, preferences.notifOverdueTasks, preferences.reminderTiming, preferences.notifExpenseReminders]);
+  }, [runSmartReminderEvaluation, currentUid, todos, preferences.notificationsEnabled, preferences.notifTaskReminders, preferences.notifOverdueTasks, preferences.notifCalendarReminders, preferences.reminderTiming, preferences.notifExpenseReminders]);
 
   // Reactive check for budget threshold alerts (50%, 75%, 90%, 100%)
   useEffect(() => {
@@ -666,6 +692,10 @@ export const AppProvider = ({ children }) => {
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications(prev => prev.map(n => (n.read ? n : { ...n, read: true })));
+  }, []);
+
+  const deleteNotification = useCallback((id) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
 
   const clearAllNotifications = useCallback(() => {
@@ -801,6 +831,22 @@ export const AppProvider = ({ children }) => {
     setExpenses(prev => [item, ...prev]);
     if (preferences.expenseConfirmation) {
       showToast(`Expense "${item.title}" added (${formatCurrency(item.amount)})`);
+      pushNotificationItems(
+        [
+          {
+            id: `notif-exp-${item.id}`,
+            dedupKey: `exp-added-${item.id}`,
+            category: 'expense_added',
+            title: 'Expense recorded',
+            message: `Added "${item.title}" (${formatCurrency(item.amount)}) in ${item.category}.`,
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetPage: 'expenses',
+            targetId: item.id,
+          },
+        ],
+        { allowSound: false, allowBrowser: false }
+      );
     }
     return true;
   };
@@ -907,6 +953,24 @@ export const AppProvider = ({ children }) => {
     };
     setTodos(prev => [item, ...prev]);
     showToast(`Task "${item.title}" created!`);
+    if (preferences.notifTaskReminders) {
+      pushNotificationItems(
+        [
+          {
+            id: `notif-task-add-${item.id}`,
+            dedupKey: `task-created-${item.id}`,
+            category: 'task_created',
+            title: 'Task created',
+            message: `"${item.title}" scheduled for ${formatDate(item.dueDate)}.`,
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetPage: 'todos',
+            targetId: item.id,
+          },
+        ],
+        { allowSound: false, allowBrowser: false }
+      );
+    }
     return true;
   };
 
@@ -926,6 +990,7 @@ export const AppProvider = ({ children }) => {
   };
 
   const toggleTodoCompleted = (id) => {
+    const target = todos.find(t => t.id === id);
     setTodos(prev => prev.map(t => {
       if (t.id === id) {
         const nextState = !t.completed;
@@ -934,6 +999,24 @@ export const AppProvider = ({ children }) => {
       }
       return t;
     }));
+    if (target && !target.completed && preferences.notifTaskReminders) {
+      pushNotificationItems(
+        [
+          {
+            id: `notif-task-done-${target.id}-${Date.now()}`,
+            dedupKey: `task-done-${target.id}-${getLocalDateStr()}`,
+            category: 'task_completed',
+            title: 'Task completed',
+            message: `Completed "${target.title}".`,
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetPage: 'todos',
+            targetId: target.id,
+          },
+        ],
+        { allowSound: false, allowBrowser: false }
+      );
+    }
   };
 
   const deleteTodo = (id) => {
@@ -1134,8 +1217,10 @@ export const AppProvider = ({ children }) => {
         railPinned,
         toggleRailPinned,
 
-        toastMessage,
+        toasts,
+        toastMessage: toasts[0] || null,
         showToast,
+        dismissToast,
 
         // Modal triggers
         isQuickAddExpenseOpen,
@@ -1179,6 +1264,7 @@ export const AppProvider = ({ children }) => {
         setIsNotificationCenterOpen,
         markNotificationRead,
         markAllNotificationsRead,
+        deleteNotification,
         clearAllNotifications,
         sendTestNotification,
         previewReminderSound,

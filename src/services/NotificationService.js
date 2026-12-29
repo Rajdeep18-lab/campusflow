@@ -401,6 +401,68 @@ export const evaluateExpenseReminder = ({
   ];
 };
 
+/* ── Quiet Hours Helper ── */
+
+export const isWithinQuietHours = (preferences = {}, now = new Date()) => {
+  if (!preferences.quietHoursEnabled) return false;
+  const startStr = preferences.quietHoursStart || '22:00';
+  const endStr = preferences.quietHoursEnd || '07:00';
+  const [sh, sm] = startStr.split(':').map(Number);
+  const [eh, em] = endStr.split(':').map(Number);
+  if ([sh, sm, eh, em].some(n => Number.isNaN(n))) return false;
+  const curMin = now.getHours() * 60 + now.getMinutes();
+  const startMin = sh * 60 + sm;
+  const endMin = eh * 60 + em;
+  if (startMin === endMin) return false;
+  if (startMin < endMin) {
+    return curMin >= startMin && curMin < endMin;
+  }
+  return curMin >= startMin || curMin < endMin;
+};
+
+/* ── Calendar Event Reminders Evaluator ── */
+
+export const evaluateCalendarReminders = ({
+  uid,
+  todos = [],
+  preferences = {},
+  formatDate,
+}) => {
+  if (preferences.notificationsEnabled === false) return [];
+  if (!preferences.notifCalendarReminders) return [];
+  if (!Array.isArray(todos) || todos.length === 0) return [];
+
+  const todayStr = getLocalDateStr();
+  const tomorrowStr = addDaysToDateStr(1);
+  const fmt = typeof formatDate === 'function' ? formatDate : (d => d);
+  const upcoming = todos.filter(
+    t => !t.completed && (t.dueDate === todayStr || t.dueDate === tomorrowStr)
+  );
+  if (upcoming.length === 0) return [];
+
+  const dedupKey = `calendar-events-${todayStr}-${upcoming.length}`;
+  if (wasFired(uid, dedupKey, 24 * 60 * 60 * 1000)) return [];
+  markFired(uid, dedupKey);
+
+  const first = upcoming[0];
+  return [
+    {
+      id: `notif-${dedupKey}`,
+      dedupKey,
+      category: 'calendar_event',
+      title: upcoming.length === 1 ? 'Upcoming calendar event' : `${upcoming.length} upcoming calendar events`,
+      message:
+        upcoming.length === 1
+          ? `"${first.title}" is scheduled on ${fmt(first.dueDate)}.`
+          : `"${first.title}" and ${upcoming.length - 1} other item(s) on your calendar soon.`,
+      createdAt: new Date().toISOString(),
+      read: false,
+      targetPage: 'calendar',
+      targetId: first.id,
+    },
+  ];
+};
+
 /* ── Scheduler ── */
 
 let _intervalId = null;

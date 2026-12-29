@@ -386,6 +386,22 @@ export const SettingsView = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* Master Notifications Toggle */}
+            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Enable In-App Notifications</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  Master switch for Notification Center alerts and reminders
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={preferences.notificationsEnabled ?? true}
+                onChange={e => updatePreferences({ notificationsEnabled: e.target.checked })}
+                style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+              />
+            </label>
+
             {/* Browser Push Toggle (active when permission granted) */}
             <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
               <div style={{ minWidth: 0 }}>
@@ -455,6 +471,19 @@ export const SettingsView = () => {
                   </div>
                 </div>
               )}
+
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Calendar Event Reminders</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Notify for scheduled calendar tasks and events due soon</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.notifCalendarReminders ?? true}
+                  onChange={e => updatePreferences({ notifCalendarReminders: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
 
               <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
                 <div style={{ minWidth: 0 }}>
@@ -582,6 +611,64 @@ export const SettingsView = () => {
                   <Volume2 size={14} />
                   <span>Preview sound</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Quiet Hours & Toast Duration */}
+            <div style={{ paddingTop: 14, borderTop: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', gap: 12, minHeight: 44 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Quiet Hours</div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>Mute reminder sounds and browser popups during selected hours</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.quietHoursEnabled ?? false}
+                  onChange={e => updatePreferences({ quietHoursEnabled: e.target.checked })}
+                  style={{ width: 20, height: 20, flexShrink: 0, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                />
+              </label>
+
+              {preferences.quietHoursEnabled && (
+                <div className="modal-two-col">
+                  <div>
+                    <label htmlFor="pref-quiet-start" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>Quiet Start</label>
+                    <input
+                      id="pref-quiet-start"
+                      type="time"
+                      value={preferences.quietHoursStart || '22:00'}
+                      onChange={e => updatePreferences({ quietHoursStart: e.target.value })}
+                      className="ledger-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pref-quiet-end" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>Quiet End</label>
+                    <input
+                      id="pref-quiet-end"
+                      type="time"
+                      value={preferences.quietHoursEnd || '07:00'}
+                      onChange={e => updatePreferences({ quietHoursEnd: e.target.value })}
+                      className="ledger-input"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="pref-toast-duration" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  Toast Auto-Dismiss Duration
+                </label>
+                <select
+                  id="pref-toast-duration"
+                  value={preferences.toastDuration ?? 3500}
+                  onChange={e => updatePreferences({ toastDuration: Number(e.target.value) })}
+                  className="ledger-input"
+                  style={{ cursor: 'pointer', maxWidth: 240 }}
+                >
+                  <option value={2500}>Fast (2.5 seconds)</option>
+                  <option value={3500}>Balanced (3.5 seconds)</option>
+                  <option value={5000}>Extended (5 seconds)</option>
+                </select>
               </div>
             </div>
           </div>
