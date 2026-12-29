@@ -1,34 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f291e" />
-      <stop offset="55%" stop-color="#14532d" />
-      <stop offset="100%" stop-color="#1e3a2f" />
+      <stop offset="0%" stop-color="#0B1220" />
+      <stop offset="55%" stop-color="#101A2B" />
+      <stop offset="100%" stop-color="#162338" />
     </linearGradient>
     <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#34d399" />
-      <stop offset="100%" stop-color="#a7f3d0" />
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
     </linearGradient>
   </defs>
 
-  <rect width="1200" height="320" rx="16" fill="url(#bg)" />
-  <circle cx="1060" cy="70" r="140" fill="#34d399" opacity="0.07" />
-  <circle cx="160" cy="280" r="120" fill="#a7f3d0" opacity="0.05" />
+  <rect width="1200" height="320" rx="16" fill="url(#bg)" stroke="#293B55" stroke-width="2" />
+  <circle cx="1060" cy="70" r="140" fill="#38BDF8" opacity="0.08" />
+  <circle cx="160" cy="280" r="120" fill="#818CF8" opacity="0.06" />
 
-  <rect x="88" y="88" width="56" height="56" rx="14" fill="#fafaf9" opacity="0.12" stroke="#34d399" stroke-width="1.5" />
-  <path d="M104 122 L114 110 L122 118 L132 104" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Midnight Aurora 3-Bar Rising Rules Mark -->
+  <rect x="88" y="84" width="60" height="60" rx="15" fill="#101A2B" stroke="#293B55" stroke-width="1.5" />
+  <rect x="98" y="122" width="24" height="8" rx="4" fill="#F1F5F9" />
+  <rect x="106" y="110" width="24" height="8" rx="4" fill="#F1F5F9" />
+  <rect x="114" y="98" width="24" height="8" rx="4" fill="#38BDF8" />
 
-  <text x="164" y="126" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="46" font-weight="700" fill="#fafaf9" letter-spacing="-0.5">
-    CampusFlow
+  <text x="168" y="126" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="46" font-weight="700" fill="#F1F5F9" letter-spacing="-0.5">
+    campusflow
   </text>
 
-  <text x="88" y="182" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" fill="#e7e5e4">
+  <text x="88" y="184" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="22" font-weight="400" fill="#A7B6CC">
     Offline-First Student Finance, Budget Runway &amp; Productivity Dashboard
   </text>
 
-  <rect x="88" y="216" width="120" height="3" rx="1.5" fill="url(#accent)" />
+  <rect x="88" y="216" width="140" height="4" rx="2" fill="url(#accent)" />
 
-  <text x="88" y="254" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500" fill="#a7f3d0" letter-spacing="0.5">
-    REACT 19  •  VITE 8  •  TAILWIND CSS V4  •  FIREBASE  •  CHART.JS  •  PWA
+  <text x="88" y="256" font-family="Inter, Segoe UI, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500" fill="#38BDF8" letter-spacing="0.5">
+    MIDNIGHT AURORA  •  REACT 19  •  VITE 8  •  TAILWIND V4  •  FIREBASE  •  PWA
   </text>
 </svg>

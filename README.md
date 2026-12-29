@@ -14,8 +14,8 @@
     <a href="https://github.com/Rajdeep18-lab/campusflow">
       <img src="https://img.shields.io/badge/GitHub-Rajdeep18--lab%2Fcampusflow-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Repository" />
     </a>
-    <img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License" />
-    <img src="https://img.shields.io/badge/Release-v1.0.0-14532D?style=flat-square" alt="Release v1.0.0" />
+    <img src="https://img.shields.io/badge/License-MIT-059669?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/Release-v1.0.0-0284C7?style=flat-square" alt="Release v1.0.0" />
   </p>
 
   <p>
@@ -47,23 +47,21 @@ Students often juggle disconnected tools for tracking daily spending, staying wi
 
 ## 3. Screenshots & Preview
 
-### Desktop Views
-
-| Dashboard / Overview | Expense Management |
+### Branding and Dashboard
+| Expenses | Add Expense |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Expenses](docs/screenshots/expenses.png) |
-| **Add Expense** | **Task Management** |
-| ![Add Expense](docs/screenshots/add-expense.png) | ![Tasks](docs/screenshots/tasks.png) |
-| **Calendar** | **Financial Analytics** |
-| ![Calendar](docs/screenshots/calendar.png) | ![Analytics](docs/screenshots/analytics.png) |
+| ![Expenses](docs/screenshots/expenses.png) | ![Add Expense](docs/screenshots/add-expense.png) |
+| **Task Management** | **Calendar** |
+| ![Tasks](docs/screenshots/tasks.png) | ![Calendar](docs/screenshots/calendar.png) |
+| **Financial Analytics** | **Expense Details** |
+| ![Analytics](docs/screenshots/analytics.png) | ![Expense Details](docs/screenshots/expense-details.png) |
 
-### Mobile Responsive Views
+> **Pending Updated Captures**: Screenshots for the refreshed Midnight Aurora 3-bar Dashboard (Light/Dark), **Notification Center**, **Instant Stacked Toasts**, **Notification Preferences**, and **Mobile Notifications** are tracked in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) and will be added after capturing from an authenticated demo session.
 
+### Mobile Experience
 | Mobile Dashboard | Mobile Navigation |
 | :---: | :---: |
 | ![Mobile Dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile Navigation](docs/screenshots/mobile-navigation.png) |
-
-> See [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) for additional screenshots including login and expense detail views.
 
 ---
 
@@ -77,7 +75,10 @@ Students often juggle disconnected tools for tracking daily spending, staying wi
 | **Task Management** | Priority-based tasks (`high`, `medium`, `low`), due dates/times, and quick completion tracking |
 | **Calendar** | Monthly calendar view combining scheduled tasks and expenses |
 | **Analytics & Insights** | Date range filters, Spending Heatmap, Budget Forecast, Month-over-Month comparison, Weekday vs. Weekend analysis, Chart.js visualizations, Recurring Expense detection, Savings Simulator, and rule-based Smart Insights |
-| **Theme & PWA** | Midnight Aurora theme system (Light, Dark, and System modes), JSON backup/import, PDF export, and installable PWA offline support |
+| **Notification Center** | WhatsApp-inspired inbox drawer with bell badge, unread filter, category icons, relative timestamps, mark read/all read, individual delete, clear all confirmation, and deep-link navigation |
+| **Instant Notifications** | Snapchat-inspired stacked toasts with slide-in animation, status icons, hover-to-pause auto-dismissal, manual close, and mobile safe-area positioning |
+| **Notification Preferences** | Master toggle, Task/Budget/Calendar/Expense toggles, sound chime & volume, browser push permissions, Quiet Hours schedule, and Toast duration |
+| **Theme & PWA** | Midnight Aurora theme system (Light, Dark, and System modes), Midnight Aurora 3-bar branding, JSON backup/import, PDF export, and installable PWA offline support |
 
 ---
 

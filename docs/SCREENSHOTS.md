@@ -2,11 +2,10 @@
 
 Screenshots are stored in `docs/screenshots/`.
 
-## Captured Screenshots
+## Captured Screenshots (Unaffected Pages)
 
 | Filename | Description | Preview |
 | --- | --- | --- |
-| `dashboard.png` | Overview Student Life Dashboard (Greeting, Snapshot, Budget Runway, Tasks, Recent Expenses) | ![Dashboard](screenshots/dashboard.png) |
 | `expenses.png` | Expenses list with search, filters, and category badges | ![Expenses](screenshots/expenses.png) |
 | `add-expense.png` | Quick Add / Edit Expense modal | ![Add Expense](screenshots/add-expense.png) |
 | `expense-details.png` | Expense Detail Drawer | ![Expense Details](screenshots/expense-details.png) |
@@ -17,14 +16,20 @@ Screenshots are stored in `docs/screenshots/`.
 | `mobile-dashboard.png` | Responsive mobile Overview dashboard | ![Mobile Dashboard](screenshots/mobile-dashboard.png) |
 | `mobile-navigation.png` | Mobile bottom navigation bar & drawer | ![Mobile Navigation](screenshots/mobile-navigation.png) |
 
-## Pending Visual Assets (Requires Authenticated Demo Session)
+## Pending Captures (Updated Logo & Interactive Notification System)
 
-| Filename | Description | Status |
-| --- | --- | --- |
-| `dark-theme.png` | Midnight Aurora Dark Theme | Pending capture in isolated demo account |
-| `budget-management.png` | Monthly Budget & Runway modal/view | Pending capture in isolated demo account |
-| `profile-settings.png` | Profile & Settings view (Theme, Currency, Backup/Export) | Pending capture in isolated demo account |
-| `mobile-analytics.png` | Responsive mobile Analytics view | Pending capture in isolated demo account |
-| `campusflow-demo.gif` | Short walkthrough GIF (Dashboard → Expenses → Add Expense → Analytics) | Pending capture in isolated demo account |
+Capture these using an isolated authenticated demo account (`npm run dev`):
 
-> **Note**: To keep personal financial data private, capture additional screenshots and the demo GIF using a disposable test account at a consistent `1440x900` desktop viewport (and mobile viewport for `mobile-analytics.png`) and save them inside `docs/screenshots/`.
+| Filename | Category | Description | Status |
+| --- | --- | --- | --- |
+| `dashboard-light.png` | Branding & Dashboard | Updated Dashboard with Midnight Aurora 3-bar logo (Light Mode) | Pending authenticated capture |
+| `dashboard-dark.png` | Branding & Dashboard | Updated Dashboard with Midnight Aurora 3-bar logo (Dark Mode) | Pending authenticated capture |
+| `notification-center-open.png` | Notification Center | Notification Center drawer opened with filter tabs & controls | Pending authenticated capture |
+| `notification-center-unread.png` | Notification Center | Notification Center showing unread reminders & category badges | Pending authenticated capture |
+| `toast-single.png` | Instant Notifications | Single instant toast notification with close button | Pending authenticated capture |
+| `toast-stacked.png` | Instant Notifications | Multiple stacked instant toast notifications | Pending authenticated capture |
+| `notification-preferences.png` | Notification Preferences | Settings page Notification, Quiet Hours & Toast Duration controls | Pending authenticated capture |
+| `mobile-notification-center.png` | Mobile Experience | Mobile Notification Center drawer | Pending authenticated capture |
+| `mobile-toast.png` | Mobile Experience | Mobile responsive toast notification | Pending authenticated capture |
+
+> **Privacy Note**: Never capture screenshots using real personal financial data or expose credentials/tokens.

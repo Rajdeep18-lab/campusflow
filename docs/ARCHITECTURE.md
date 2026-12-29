@@ -22,7 +22,8 @@ src/
 
 ## 2. State Management (Context API)
 - **`AuthContext` (`src/context/AuthContext.jsx`)**: Manages Firebase Authentication state (`currentUser`, `loading`, login, signup, Google OAuth, logout, and profile updates).
-- **`AppContext` (`src/context/AppContext.jsx`)**: Manages expenses, tasks (`todos`), `monthlyBudget`, `customCategories`, `preferences`, `theme`, `activePage`, modal states, and real-time Firestore synchronization with `localStorage` fallback/caching.
+- **`AppContext` (`src/context/AppContext.jsx`)**: Manages expenses, tasks (`todos`), `monthlyBudget`, `customCategories`, `preferences`, `notifications`, stacked `toasts`, `theme`, `activePage`, modal states, and real-time Firestore synchronization with `localStorage` fallback/caching.
+- **`NotificationService` (`src/services/NotificationService.js`)**: Evaluates deduplicated task, calendar, budget threshold, and daily expense reminders with user-scoped storage keys (`campusflow_{uid}_notifications`, `campusflow_{uid}_notif_fired`), Quiet Hours checks (`isWithinQuietHours`), and Web/Service Worker notification dispatch.
 
 ## 3. Firebase & Firestore Data Flow
 - Authentication is handled via Firebase Auth (`src/firebase/config.js`).
