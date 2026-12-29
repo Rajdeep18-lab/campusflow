@@ -25,7 +25,7 @@ export default defineConfig({
       ],
       manifest: false, // We use public/manifest.json
       workbox: {
-        cacheId: 'campusflow-ledger-v4',
+        cacheId: 'campusflow-ledger-v5',
         cleanupOutdatedCaches: true,
         importScripts: ['/sw-notifications.js'],
         // Cache all app shell assets
