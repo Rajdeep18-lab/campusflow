@@ -47,9 +47,25 @@ Students often juggle disconnected tools for tracking daily spending, staying wi
 
 ## 3. Screenshots & Preview
 
-> **Screenshots Refresh in Progress**: Previously captured screenshots reflected an earlier theme and were removed from the main gallery so outdated visuals are not displayed. Updated **Midnight Aurora** captures (Dashboard Light/Dark, Notification Center, Stacked Instant Toasts, Notification Preferences, Expenses, Tasks, Calendar, Analytics, and Mobile views) are tracked in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+### Branding and Dashboard
 
-You can inspect the live **Midnight Aurora** UI directly at **[https://campusflow-sepia.vercel.app](https://campusflow-sepia.vercel.app)**.
+| Dashboard / Overview | Expense Management |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Expenses](docs/screenshots/expenses.png) |
+| **Add Expense** | **Task Management** |
+| ![Add Expense](docs/screenshots/add-expense.png) | ![Tasks](docs/screenshots/tasks.png) |
+| **Calendar** | **Financial Analytics** |
+| ![Calendar](docs/screenshots/calendar.png) | ![Analytics](docs/screenshots/analytics.png) |
+| **Expense Details** | **Sign In** |
+| ![Expense Details](docs/screenshots/expense-details.png) | ![Login](docs/screenshots/login.png) |
+
+### Mobile Experience
+
+| Mobile Dashboard | Mobile Navigation |
+| :---: | :---: |
+| ![Mobile Dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile Navigation](docs/screenshots/mobile-navigation.png) |
+
+> **Pending Updated Captures**: Fresh **Midnight Aurora** Light/Dark captures (including **Notification Center**, **Instant Stacked Toasts**, **Notification Preferences**, and **Mobile Notifications**) are tracked in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) and will replace the corresponding gallery entries once captured from an authenticated browser session.
 
 ---
 
