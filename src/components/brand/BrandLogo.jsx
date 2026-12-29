@@ -1,17 +1,23 @@
 import React from 'react';
 
 /**
- * Midnight Aurora Brand Identity
- * Modern geometric "Flow Crest" mark: two ascending streams converging toward a milestone node
- * in CampusFlow's sky-cyan (#0284C7 / #38BDF8) and indigo (#6366F1 / #818CF8) palette.
+ * Rising Rules Brand Identity — Midnight Aurora Palette
+ * Exact 3 ascending rounded bars: crisp neutral base bars + Midnight Aurora sky-cyan accent bar.
  */
 export const BrandMark = ({ size = 24, theme = 'auto', className = '', style = {} }) => {
-  const isLight = theme === 'light';
-  const isDark = theme === 'dark';
-  const primary = isLight ? '#0284C7' : isDark ? '#38BDF8' : 'var(--accent)';
-  const secondary = isLight ? '#6366F1' : isDark ? '#818CF8' : 'var(--accent-2)';
-  const tileBg = isLight ? '#EDF3FA' : isDark ? '#162338' : 'var(--surface)';
-  const tileBorder = isLight ? '#E2E8F0' : isDark ? '#293B55' : 'var(--line)';
+  const inkColor =
+    theme === 'light'
+      ? '#172033'
+      : theme === 'dark'
+        ? '#F1F5F9'
+        : 'var(--ink)';
+
+  const accentBarColor =
+    theme === 'light'
+      ? '#0284C7'
+      : theme === 'dark'
+        ? '#38BDF8'
+        : 'var(--accent)';
 
   return (
     <svg
@@ -24,26 +30,15 @@ export const BrandMark = ({ size = 24, theme = 'auto', className = '', style = {
       style={{ display: 'block', flexShrink: 0, ...style }}
       aria-hidden="true"
     >
-      <rect x="3" y="3" width="58" height="58" rx="16" fill={tileBg} stroke={tileBorder} strokeWidth="2.5" />
-      <path
-        d="M16 42 C16 28, 25 20, 40 19"
-        stroke={primary}
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M24 46 C30 36, 37 32, 48 31"
-        stroke={secondary}
-        strokeWidth="5.5"
-        strokeLinecap="round"
-      />
-      <circle cx="46" cy="19" r="4.5" fill={primary} />
+      <rect x="6" y="42" width="30" height="10" rx="5" fill={inkColor} />
+      <rect x="17" y="27" width="30" height="10" rx="5" fill={inkColor} />
+      <rect x="28" y="12" width="30" height="10" rx="5" fill={accentBarColor} />
     </svg>
   );
 };
 
 /**
- * Horizontal lockup: Mark at 1.15em height + 12px gap + "campusflow" wordmark
+ * Horizontal lockup: Mark at 1.0em height + 14px gap + lowercase "campusflow" wordmark
  */
 export const BrandLockup = ({
   fontSize = '1.125rem',
@@ -64,10 +59,10 @@ export const BrandLockup = ({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 12,
+        gap: 14,
         fontSize,
-        fontFamily: 'var(--font-display)',
-        fontWeight: 700,
+        fontFamily: 'var(--font-ui)',
+        fontWeight: 600,
         letterSpacing: '-0.03em',
         color: textColor,
         lineHeight: 1,
@@ -75,14 +70,14 @@ export const BrandLockup = ({
         ...style,
       }}
     >
-      <BrandMark size="1.15em" theme={theme} />
+      <BrandMark size="1em" theme={theme} />
       <span>campusflow</span>
     </span>
   );
 };
 
 /**
- * Stacked vertical lockup for Login / Signup hero panels, Splash, and Loading states
+ * Stacked vertical lockup for Login / Signup hero panels, Splash, and Empty/404 states
  */
 export const BrandStack = ({
   markSize = 52,
@@ -113,9 +108,9 @@ export const BrandStack = ({
       <BrandMark size={markSize} theme={theme} />
       <div
         style={{
-          fontFamily: 'var(--font-display)',
+          fontFamily: 'var(--font-ui)',
           fontSize: wordmarkSize,
-          fontWeight: 700,
+          fontWeight: 600,
           letterSpacing: '-0.03em',
           color: textColor,
           lineHeight: 1,
@@ -126,7 +121,8 @@ export const BrandStack = ({
       {subtitle && (
         <div
           style={{
-            fontFamily: 'var(--font-ui)',
+            fontFamily: 'var(--font-display)',
+            fontStyle: 'italic',
             fontSize: '0.9375rem',
             color: theme === 'dark' ? '#A7B6CC' : 'var(--muted)',
           }}
@@ -142,5 +138,19 @@ export const BrandStack = ({
  * Collapsed-sidebar icon rail brand tile (32px)
  */
 export const RailBrandMark = ({ theme = 'auto' }) => (
-  <BrandMark size={32} theme={theme} />
+  <div
+    style={{
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      background: theme === 'light' ? '#EDF3FA' : '#101A2B',
+      border: '1px solid var(--line)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    }}
+  >
+    <BrandMark size={20} theme={theme} />
+  </div>
 );
