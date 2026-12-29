@@ -1,131 +1,122 @@
 <div align="center">
+  <img src="docs/banner.svg" alt="CampusFlow Banner" width="100%" />
+
+  <br /><br />
+
   <img src="public/favicon.svg" alt="CampusFlow Logo" width="64" height="64" />
   <h1>CampusFlow</h1>
-  <p><strong>Student Life Dashboard, Expense Tracker, Budget Runway &amp; Financial Analytics</strong></p>
+  <p><strong>Offline-First Student Finance, Budget Runway &amp; Productivity Dashboard</strong></p>
 
   <p>
-    <a href="https://campusflow-sepia.vercel.app/">Live Demo</a>
-    ·
-    <a href="https://github.com/Rajdeep18-lab/campusflow">GitHub Repository</a>
-    ·
-    <a href="docs/FEATURES.md">Features</a>
-    ·
-    <a href="docs/ARCHITECTURE.md">Architecture</a>
-    ·
-    <a href="docs/INSTALLATION.md">Installation</a>
+    <a href="https://campusflow-sepia.vercel.app/">
+      <img src="https://img.shields.io/badge/Live_Demo-Vercel-000000?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" />
+    </a>
+    <a href="https://github.com/Rajdeep18-lab/campusflow">
+      <img src="https://img.shields.io/badge/GitHub-Rajdeep18--lab%2Fcampusflow-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Repository" />
+    </a>
+    <img src="https://img.shields.io/badge/License-MIT-22C55E?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/Release-v1.0.0-14532D?style=flat-square" alt="Release v1.0.0" />
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React 19" />
-    <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-    <img src="https://img.shields.io/badge/Firebase-Auth_%26_Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
-    <img src="https://img.shields.io/badge/Chart.js-4.5-FF6384?style=flat-square&logo=chartdotjs&logoColor=white" alt="Chart.js" />
-    <img src="https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA" />
+    <img src="https://img.shields.io/badge/React-19.2.8-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
+    <img src="https://img.shields.io/badge/Vite-8.2.0-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-v4.3.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
+    <img src="https://img.shields.io/badge/Firebase-13.3.0-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
+    <img src="https://img.shields.io/badge/Chart.js-4.5.1-FF6384?style=flat-square&logo=chartdotjs&logoColor=white" alt="Chart.js" />
+    <img src="https://img.shields.io/badge/PWA-Enabled-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA Enabled" />
   </p>
 </div>
 
 ---
 
-## Project Overview
+## 1. About CampusFlow
 
-**CampusFlow** is a modern, offline-first student finance and productivity web application. It combines daily expense tracking, monthly budget runway forecasting, task and deadline management, calendar scheduling, and dedicated financial analytics in a unified **Midnight Aurora** interface.
+**CampusFlow** is a modern, offline-first student finance and productivity web application. It combines daily expense tracking, monthly budget runway forecasting, task and deadline management, calendar scheduling, and financial analytics in a unified **Midnight Aurora** interface.
 
-### Problem Statement
-Students often juggle multiple disconnected tools for tracking daily spending, staying within a monthly allowance, and managing assignment deadlines. Existing finance apps are either overly complex or lack student-focused daily pacing and task integration.
-
-### Main Objectives
-- Provide a clean **Student Life Dashboard (Overview)** for daily actions: budget runway, today's tasks, upcoming deadlines, smart alerts, and recent expenses.
-- Separate **Financial Analytics** into a dedicated section with spending heatmaps, month-end budget forecasts, month-over-month comparisons, and savings simulations.
-- Sync user data securely in real time with **Firebase Authentication** and **Cloud Firestore**, with `localStorage` caching and PWA offline support.
+Students often juggle disconnected tools for tracking daily spending, staying within a monthly allowance, and managing assignment deadlines. CampusFlow brings these workflows together with real-time **Firebase Authentication** and **Cloud Firestore** synchronization, `localStorage` caching, and installable **PWA** support.
 
 ---
 
-## Key Features
+## 2. Live Demo
 
-- **Overview (Student Life Dashboard)**: Personalized greeting, smart notifications (overdue tasks, low budget), Today's Snapshot, Budget Runway progress, Today's Tasks with quick completion, Upcoming Deadlines, Recent Expenses, and Quick Repeat.
-- **Dedicated Analytics Page**: Date range filters, Spending Heatmap, Budget Forecast (labeled as prediction), Month-over-Month Comparison, Weekday vs. Weekend Analysis, Chart.js Spending Trend & Category Breakdown, Recurring Expense Detection, Savings Simulator, and rule-based Smart Insights.
-- **Expense Management**: Full CRUD, natural-language quick-add command parser, custom categories, payment methods, search/filtering, and PDF report export.
-- **Tasks & Calendar**: Priority-based task management (`high`, `medium`, `low`), due dates/times, and a monthly Calendar view.
-- **Midnight Aurora Theme System**: Cohesive Light, Dark, and System modes with `Plus Jakarta Sans`, `Inter`, and `Geist` typography.
-- **Backup & PWA**: JSON export/import, PDF report generation, and installable PWA support.
-
-See [docs/FEATURES.md](docs/FEATURES.md) for the complete list of implemented and planned features.
+- **Production URL**: [https://campusflow-sepia.vercel.app](https://campusflow-sepia.vercel.app)
+- **Repository**: [https://github.com/Rajdeep18-lab/campusflow](https://github.com/Rajdeep18-lab/campusflow)
 
 ---
 
-## Application Pages
+## 3. Screenshots & Preview
 
-| Page | Responsibility |
+### Desktop Views
+
+| Dashboard / Overview | Expense Management |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Expenses](docs/screenshots/expenses.png) |
+| **Add Expense** | **Task Management** |
+| ![Add Expense](docs/screenshots/add-expense.png) | ![Tasks](docs/screenshots/tasks.png) |
+| **Calendar** | **Financial Analytics** |
+| ![Calendar](docs/screenshots/calendar.png) | ![Analytics](docs/screenshots/analytics.png) |
+
+### Mobile Responsive Views
+
+| Mobile Dashboard | Mobile Navigation |
+| :---: | :---: |
+| ![Mobile Dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile Navigation](docs/screenshots/mobile-navigation.png) |
+
+> See [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) for additional screenshots including login and expense detail views.
+
+---
+
+## 4. Key Features
+
+| Module | Capabilities |
 | --- | --- |
-| **Overview** | Daily student life dashboard (budget runway, today's tasks, deadlines, recent expenses, quick repeat) |
-| **Analytics** | Dedicated financial analysis (heatmap, forecast, MoM comparison, Chart.js visualizations, simulator) |
-| **Expenses** | Full transaction ledger with search, category filters, and CRUD |
-| **Tasks** | Task & deadline management with priorities and completion tracking |
-| **Calendar** | Monthly calendar view of tasks and expenses |
-| **Profile & Settings** | Account details, theme switcher, currency, JSON backup/import, and PDF export |
+| **Overview** | Personalized greeting, smart notifications (overdue tasks, low budget), Today's Snapshot, Budget Runway progress, Today's Tasks, Upcoming Deadlines, Recent Expenses, and Quick Repeat |
+| **Expense Management** | Full CRUD, natural-language quick-add parser, custom categories, payment methods, search/filtering, and PDF report export |
+| **Budget Management** | Monthly budget tracking, daily pacing, and budget runway forecasting |
+| **Task Management** | Priority-based tasks (`high`, `medium`, `low`), due dates/times, and quick completion tracking |
+| **Calendar** | Monthly calendar view combining scheduled tasks and expenses |
+| **Analytics & Insights** | Date range filters, Spending Heatmap, Budget Forecast, Month-over-Month comparison, Weekday vs. Weekend analysis, Chart.js visualizations, Recurring Expense detection, Savings Simulator, and rule-based Smart Insights |
+| **Theme & PWA** | Midnight Aurora theme system (Light, Dark, and System modes), JSON backup/import, PDF export, and installable PWA offline support |
 
 ---
 
-## Technology Stack
+## 5. Architecture Overview
 
-- **Frontend**: React 19, Vite 8, Tailwind CSS v4, Lucide React
-- **Charts & Reports**: Chart.js (`react-chartjs-2`), `jspdf`, `jspdf-autotable`
-- **Backend & Auth**: Firebase Authentication, Cloud Firestore
-- **State Management**: React Context API (`AuthContext`, `AppContext`)
-- **PWA**: `vite-plugin-pwa`, Workbox
+CampusFlow follows a client-side React SPA architecture with offline-first state management:
+- **Context Layer**: `AuthContext` manages Firebase Authentication state; `AppContext` manages expenses, budgets, tasks, categories, and settings with `localStorage` caching and Cloud Firestore synchronization.
+- **View Layer**: Modular page views (`DashboardView`, `AnalyticsView`, `ExpensesView`, `TasksView`, `CalendarView`, `SettingsView`, `ProfileView`).
+- **Utility Layer**: Natural-language expense parser, budget runway math, and PDF report generation (`jspdf` + `jspdf-autotable`).
 
----
-
-## Screenshots
-
-Screenshots are documented in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) and stored in `docs/screenshots/`.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full architectural details.
 
 ---
 
-## Quick Start
+## 6. Technology Stack
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Rajdeep18-lab/campusflow.git
-   cd campusflow
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Configure environment variables**
-   Copy `.env.example` to `.env` and add your Firebase configuration:
-   ```bash
-   cp .env.example .env
-   ```
-
-4. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-5. **Lint & Build**
-   ```bash
-   npm run lint
-   npm run build
-   ```
-
-For detailed Windows/macOS/Linux setup and Vercel deployment instructions, see [docs/INSTALLATION.md](docs/INSTALLATION.md).
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React `19.2.8`, Vite `8.2.0`, Tailwind CSS `v4.3.3`, Lucide React |
+| **Charts & Exports** | Chart.js `4.5.1` (`react-chartjs-2`), `jspdf`, `jspdf-autotable` |
+| **Backend & Auth** | Firebase `13.3.0` (Authentication & Cloud Firestore) |
+| **State Management** | React Context API (`AuthContext`, `AppContext`) |
+| **PWA & Offline** | `vite-plugin-pwa`, `workbox-window`, `localStorage` |
+| **Tooling & Hosting** | `oxlint`, GitHub Actions CI, Vercel (SPA routing via `vercel.json`) |
 
 ---
 
-## Folder Structure
+## 7. Project Structure
 
 ```text
 campusflow/
-├── docs/                   # Project documentation & screenshots
+├── .github/workflows/      # GitHub Actions CI (lint & build)
+├── docs/                   # Project documentation, banner & screenshots
 │   ├── ARCHITECTURE.md
 │   ├── FEATURES.md
 │   ├── INSTALLATION.md
-│   └── SCREENSHOTS.md
+│   ├── SCREENSHOTS.md
+│   ├── banner.svg
+│   └── screenshots/
 ├── public/                 # Static assets, favicons, PWA manifest
 ├── src/
 │   ├── components/         # Modals, drawers, shell navigation
@@ -141,6 +132,103 @@ campusflow/
 ├── vercel.json             # Vercel SPA routing
 └── vite.config.js
 ```
+
+---
+
+## 8. Installation & Setup
+
+### Prerequisites
+- Node.js (LTS recommended) and `npm`
+- A Firebase project with **Authentication** and **Cloud Firestore** enabled
+
+### Local Development
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Rajdeep18-lab/campusflow.git
+   cd campusflow
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   Add your Firebase project credentials to `.env`.
+
+4. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+
+5. **Lint & Build for production**
+   ```bash
+   npm run lint
+   npm run build
+   ```
+
+For detailed setup instructions, see [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+---
+
+## 9. Environment Variables
+
+CampusFlow uses Vite environment variables (`VITE_*`) for Firebase configuration. Never commit `.env` or expose private credentials. Use `.env.example` as your template:
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+
+---
+
+## 10. PWA Installation
+
+CampusFlow is built with `vite-plugin-pwa` and `workbox-window`:
+- **Desktop (Chrome/Edge)**: Click the **Install** icon in the browser address bar.
+- **Mobile (Android/iOS)**: Use **Add to Home Screen** from the browser menu for a standalone app experience with offline caching.
+
+---
+
+## 11. Deployment Guide (Vercel)
+
+CampusFlow is configured for **Vercel** deployment:
+- `vite.config.js` uses `base: '/'`.
+- `vercel.json` handles SPA client-side routing.
+
+To deploy:
+1. Push your repository to GitHub.
+2. Import the project in [Vercel](https://vercel.com).
+3. Add all `VITE_FIREBASE_*` environment variables in the Vercel project settings.
+4. Deploy with `npm run build` and output directory `dist`.
+
+---
+
+## 12. Security & Privacy
+
+- User data is scoped to authenticated Firebase accounts and synced via Cloud Firestore.
+- `localStorage` is used strictly for local offline caching and UI preferences.
+- No analytics trackers or third-party ad networks are included.
+
+---
+
+## 13. Roadmap
+
+- Multi-currency conversion with live exchange rates.
+- Shared group expenses and split-bill tracking for roommates.
+- Recurring budget templates per semester.
+
+---
+
+## 14. Author Information
+
+**Rajdeep** — 2nd-Year CSE Student & Aspiring Web Developer  
+GitHub: [@Rajdeep18-lab](https://github.com/Rajdeep18-lab)
 
 ---
 
