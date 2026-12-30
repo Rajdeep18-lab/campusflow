@@ -125,9 +125,9 @@ export const AuthView = () => {
         style={{
           width: 520,
           minWidth: 520,
-          background: '#14130F',
-          color: '#F1EBDD',
-          borderRight: '1px solid #312E26',
+          background: '#101A2B',
+          color: '#F1F5F9',
+          borderRight: '1px solid #293B55',
           padding: '56px',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -138,11 +138,11 @@ export const AuthView = () => {
         <BrandStack markSize={52} wordmarkSize="1.625rem" theme="dark" />
 
         <div style={{ maxWidth: 400 }}>
-          {/* Three-bar margin motif */}
+          {/* Three-bar rising motif */}
           <div style={{ display: 'flex', gap: 6, marginBottom: 24 }} aria-hidden="true">
-            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#312E26' }} />
-            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#645E51' }} />
-            <span style={{ width: 28, height: 3, borderRadius: 2, background: '#E8A24A' }} />
+            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#293B55' }} />
+            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#64748B' }} />
+            <span style={{ width: 28, height: 3, borderRadius: 2, background: '#38BDF8' }} />
           </div>
 
           <h1
@@ -152,7 +152,7 @@ export const AuthView = () => {
               fontWeight: 500,
               lineHeight: 1.18,
               letterSpacing: '-0.025em',
-              color: '#F1EBDD',
+              color: '#F1F5F9',
               margin: '0 0 18px',
             }}
           >
@@ -167,7 +167,7 @@ export const AuthView = () => {
               fontSize: '1rem',
               fontStyle: 'italic',
               lineHeight: 1.55,
-              color: '#A59E8E',
+              color: '#A7B6CC',
               margin: '0 0 32px',
             }}
           >
@@ -180,14 +180,14 @@ export const AuthView = () => {
               'Command-style quick entry & margin notes',
               'Offline-first PWA with JSON & PDF statements',
             ].map(line => (
-              <div key={line} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: '#F1EBDD' }}>
+              <div key={line} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: '#F1F5F9' }}>
                 <span
                   style={{
                     width: 18,
                     height: 18,
                     borderRadius: 6,
-                    background: '#3A2C18',
-                    color: '#E8A24A',
+                    background: 'rgba(56, 189, 248, 0.14)',
+                    color: '#38BDF8',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -202,8 +202,8 @@ export const AuthView = () => {
           </div>
         </div>
 
-        <div style={{ fontSize: 12.5, color: '#A59E8E', borderTop: '1px solid #312E26', paddingTop: 18 }}>
-          Ledger &amp; Margin · Rising Rules Edition
+        <div style={{ fontSize: 12.5, color: '#A7B6CC', borderTop: '1px solid #293B55', paddingTop: 18 }}>
+          Midnight Aurora · Rising Rules Edition
         </div>
       </aside>
 

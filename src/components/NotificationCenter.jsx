@@ -48,6 +48,7 @@ export const NotificationCenter = () => {
     isNotificationCenterOpen,
     setIsNotificationCenterOpen,
     notifications,
+    todos,
     unreadNotificationsCount,
     markNotificationRead,
     markAllNotificationsRead,
@@ -81,8 +82,28 @@ export const NotificationCenter = () => {
     ? notifications.filter(n => !n.read)
     : notifications;
 
-  const unreadList = visibleList.filter(n => !n.read);
-  const readList = visibleList.filter(n => n.read);
+  const nowTs = Date.now();
+  const todayStr = new Date().toISOString().substring(0, 10);
+  const recentList = visibleList.filter(n => {
+    const ts = new Date(n.createdAt).getTime();
+    return !Number.isNaN(ts) && nowTs - ts < 60 * 60 * 1000;
+  });
+  const recentIds = new Set(recentList.map(n => n.id));
+  const todayList = visibleList.filter(n => !recentIds.has(n.id) && (n.createdAt || '').startsWith(todayStr));
+  const todayIds = new Set(todayList.map(n => n.id));
+  const earlierList = visibleList.filter(n => !recentIds.has(n.id) && !todayIds.has(n.id));
+
+  const upcomingReminders = (todos || [])
+    .filter(t => {
+      if (t.completed) return false;
+      if (t.reminderDate) {
+        const dt = new Date(`${t.reminderDate}T${t.reminderTime || '09:00'}:00`);
+        return !Number.isNaN(dt.getTime()) && dt.getTime() > nowTs;
+      }
+      return Boolean(t.dueDate && t.dueDate > todayStr);
+    })
+    .sort((a, b) => (a.reminderDate || a.dueDate).localeCompare(b.reminderDate || b.dueDate))
+    .slice(0, 4);
 
   const handleNotificationClick = (item) => {
     if (!item.read) {
@@ -408,7 +429,7 @@ export const NotificationCenter = () => {
 
           {/* Notifications List */}
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {visibleList.length === 0 ? (
+            {visibleList.length === 0 && upcomingReminders.length === 0 ? (
               <div style={{ padding: '42px 16px', textAlign: 'center' }}>
                 <div
                   style={{
@@ -437,16 +458,67 @@ export const NotificationCenter = () => {
               </div>
             ) : (
               <>
-                {unreadList.length > 0 && (
+                {recentList.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div className="label-caps" style={{ paddingLeft: 2 }}>Unread</div>
-                    {unreadList.map(renderItem)}
+                    <div className="label-caps" style={{ paddingLeft: 2 }}>Recent</div>
+                    {recentList.map(renderItem)}
                   </div>
                 )}
-                {readList.length > 0 && (
+                {todayList.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="label-caps" style={{ paddingLeft: 2 }}>Today</div>
+                    {todayList.map(renderItem)}
+                  </div>
+                )}
+                {tab === 'all' && upcomingReminders.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="label-caps" style={{ paddingLeft: 2 }}>Upcoming reminders</div>
+                    {upcomingReminders.map(task => (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => {
+                          setActivePage('todos');
+                          handleClose();
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          padding: '9px 12px',
+                          borderRadius: 'var(--radius-control)',
+                          border: '1px solid var(--line-subtle)',
+                          background: 'var(--bg)',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          width: '100%',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          <CalendarClock size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {task.title}
+                            </div>
+                            <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                              {task.reminderDate
+                                ? `Reminds ${formatDate(task.reminderDate)} at ${task.reminderTime || '09:00'}`
+                                : `Due ${formatDate(task.dueDate)}`}
+                            </div>
+                          </div>
+                        </div>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent)', flexShrink: 0 }}>
+                          {task.priority || 'Medium'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {earlierList.length > 0 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div className="label-caps" style={{ paddingLeft: 2 }}>Earlier</div>
-                    {readList.map(renderItem)}
+                    {earlierList.map(renderItem)}
                   </div>
                 )}
               </>

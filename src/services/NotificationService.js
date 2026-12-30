@@ -189,6 +189,34 @@ export const evaluateTaskReminders = ({
 
   const generated = [];
   const pending = todos.filter(t => !t.completed);
+  const nowTs = Date.now();
+
+  // 0. Custom scheduled reminderDate + reminderTime (including missed reminders on reopen)
+  pending
+    .filter(t => Boolean(t.reminderDate))
+    .forEach(task => {
+      const rTime = task.reminderTime || '09:00';
+      const targetDt = new Date(`${task.reminderDate}T${rTime}:00`);
+      if (Number.isNaN(targetDt.getTime())) return;
+      if (targetDt.getTime() <= nowTs) {
+        const dedupKey = `task-custom-${task.id}-${task.reminderDate}-${rTime}`;
+        if (!wasFired(uid, dedupKey, Infinity)) {
+          markFired(uid, dedupKey);
+          const isMissed = nowTs - targetDt.getTime() > 15 * 60 * 1000;
+          generated.push({
+            id: `notif-${dedupKey}`,
+            dedupKey,
+            category: isMissed ? 'task_overdue' : 'task_upcoming',
+            title: isMissed ? 'Missed task reminder' : 'Scheduled task reminder',
+            message: `"${task.title}" reminder (${fmt(task.reminderDate)} at ${rTime}).`,
+            createdAt: new Date().toISOString(),
+            read: false,
+            targetPage: 'todos',
+            targetId: task.id,
+          });
+        }
+      }
+    });
 
   // 1. Overdue tasks (grouped once per day to avoid spam)
   if (includeOverdue) {

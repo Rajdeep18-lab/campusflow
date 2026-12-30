@@ -659,11 +659,11 @@ export const AppProvider = ({ children }) => {
     }
   }, [formatDate, pushNotificationItems]);
 
-  // Periodic scheduler for task & expense reminders (populates Notification Center + optional Web/Sound)
+  // Periodic scheduler for task, custom-time & expense reminders (checks every 60s)
   useEffect(() => {
     startNotifScheduler(() => {
       runSmartReminderEvaluation();
-    }, 15 * 60 * 1000);
+    }, 60 * 1000);
     return () => { stopNotifScheduler(); };
   }, [runSmartReminderEvaluation, currentUid, todos, preferences.notificationsEnabled, preferences.notifTaskReminders, preferences.notifOverdueTasks, preferences.notifCalendarReminders, preferences.reminderTiming, preferences.notifExpenseReminders]);
 
@@ -948,6 +948,9 @@ export const AppProvider = ({ children }) => {
       title: newTodo.title.trim(),
       priority: newTodo.priority || 'Medium',
       dueDate: newTodo.dueDate || getLocalDateStr(),
+      tag: newTodo.tag ? newTodo.tag.trim() : '',
+      reminderDate: newTodo.reminderDate || null,
+      reminderTime: newTodo.reminderDate ? (newTodo.reminderTime || '09:00') : null,
       completed: false,
       createdAt: new Date().toISOString(),
     };
@@ -984,6 +987,9 @@ export const AppProvider = ({ children }) => {
       title: fields.title.trim(),
       priority: fields.priority || 'Medium',
       dueDate: fields.dueDate || t.dueDate,
+      tag: fields.tag !== undefined ? fields.tag.trim() : (t.tag || ''),
+      reminderDate: fields.reminderDate !== undefined ? (fields.reminderDate || null) : (t.reminderDate || null),
+      reminderTime: fields.reminderDate !== undefined ? (fields.reminderDate ? (fields.reminderTime || '09:00') : null) : (t.reminderTime || null),
     } : t));
     showToast('Task updated!');
     return true;

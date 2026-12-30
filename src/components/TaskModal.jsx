@@ -26,6 +26,8 @@ export const TaskModal = () => {
   const [priority, setPriority] = useState('Medium');
   const [dueDate, setDueDate] = useState(getLocalDateStr());
   const [tag, setTag] = useState('');
+  const [reminderDate, setReminderDate] = useState('');
+  const [reminderTime, setReminderTime] = useState('09:00');
   const [error, setError] = useState('');
 
   const dialogRef = useRef(null);
@@ -48,11 +50,15 @@ export const TaskModal = () => {
       setPriority(editingTask.priority || 'Medium');
       setDueDate(editingTask.dueDate || getLocalDateStr());
       setTag(editingTask.tag || '');
+      setReminderDate(editingTask.reminderDate || '');
+      setReminderTime(editingTask.reminderTime || '09:00');
     } else {
       setTitle('');
       setPriority('Medium');
       setDueDate(prefilledDate || getLocalDateStr());
       setTag('');
+      setReminderDate('');
+      setReminderTime('09:00');
     }
     setError('');
     setTimeout(() => titleInputRef.current?.focus(), 60);
@@ -73,6 +79,8 @@ export const TaskModal = () => {
       priority,
       dueDate,
       tag: tag.trim(),
+      reminderDate: reminderDate || null,
+      reminderTime: reminderDate ? (reminderTime || '09:00') : null,
     };
 
     const success = editingTask
@@ -200,6 +208,35 @@ export const TaskModal = () => {
                   className="ledger-input"
                   maxLength={40}
                 />
+              </div>
+
+              <div className="modal-two-col">
+                <div>
+                  <label htmlFor="task-reminder-date" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    Custom Reminder Date (optional)
+                  </label>
+                  <input
+                    id="task-reminder-date"
+                    type="date"
+                    value={reminderDate}
+                    onChange={e => setReminderDate(e.target.value)}
+                    className="ledger-input"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="task-reminder-time" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    Reminder Time
+                  </label>
+                  <input
+                    id="task-reminder-time"
+                    type="time"
+                    value={reminderTime}
+                    onChange={e => setReminderTime(e.target.value)}
+                    disabled={!reminderDate}
+                    className="ledger-input"
+                  />
+                </div>
               </div>
             </div>
 

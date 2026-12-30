@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Search, Plus, SlidersHorizontal, Sun, Moon, Bell } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +38,19 @@ export const CommandBar = () => {
   const initial = (displayName.charAt(0) || 'S').toUpperCase();
   const avatarUrl = profile?.avatarUrl || currentUser?.photoURL;
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
+  const prevUnreadRef = useRef(unreadNotificationsCount);
+  const [bellAnimating, setBellAnimating] = useState(false);
+
+  useEffect(() => {
+    if (unreadNotificationsCount > prevUnreadRef.current) {
+      setBellAnimating(true);
+      const t = setTimeout(() => setBellAnimating(false), 600);
+      prevUnreadRef.current = unreadNotificationsCount;
+      return () => clearTimeout(t);
+    }
+    prevUnreadRef.current = unreadNotificationsCount;
+    return undefined;
+  }, [unreadNotificationsCount]);
 
   return (
     <header className="ledger-topbar">
@@ -135,7 +148,7 @@ export const CommandBar = () => {
         <button
           type="button"
           onClick={() => setIsNotificationCenterOpen(prev => !prev)}
-          className="btn-icon"
+          className={`btn-icon${bellAnimating ? ' bell-arrive' : ''}`}
           aria-label={
             unreadNotificationsCount > 0
               ? `Notifications (${unreadNotificationsCount} unread)`
