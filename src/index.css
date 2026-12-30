@@ -762,7 +762,7 @@ select.ledger-input option {
 .portal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 19, 15, 0.58);
+  background: rgba(11, 18, 32, 0.62);
   display: flex;
   animation: backdropBgFade var(--duration-fast) var(--ease-ledger);
 }
@@ -801,11 +801,22 @@ select.ledger-input option {
     width: 100%;
     height: auto;
     max-height: 90vh;
+    max-height: min(90dvh, 90vh);
     border-left: none;
     border-top: 1px solid var(--line);
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
     animation: sheetSlideUp var(--duration-base) var(--ease-ledger);
+  }
+  .sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--line);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
   }
 }
 

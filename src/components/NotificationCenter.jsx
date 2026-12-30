@@ -209,6 +209,7 @@ export const NotificationCenter = () => {
               className="btn-icon"
               aria-label={`Mark "${item.title}" as read`}
               title="Mark as read"
+              style={{ minWidth: 36, minHeight: 36 }}
             >
               <Check size={15} />
             </button>
@@ -222,6 +223,7 @@ export const NotificationCenter = () => {
             className="btn-icon"
             aria-label={`Delete "${item.title}"`}
             title="Delete notification"
+            style={{ minWidth: 36, minHeight: 36 }}
           >
             <X size={14} />
           </button>
@@ -428,7 +430,7 @@ export const NotificationCenter = () => {
           )}
 
           {/* Notifications List */}
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {visibleList.length === 0 && upcomingReminders.length === 0 ? (
               <div style={{ padding: '42px 16px', textAlign: 'center' }}>
                 <div

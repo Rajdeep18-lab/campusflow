@@ -60,9 +60,9 @@ runway (days)    = remaining budget / current daily pace
 | ✅ | **Tasks & Deadlines** | Create, edit, prioritize (`High`, `Medium`, `Low`), complete, and track upcoming or overdue campus deadlines. |
 | 📅 | **Monthly Calendar** | Unified monthly calendar showing logged expenses alongside scheduled assignment deadlines. |
 | 📈 | **Dedicated Analytics** | Spending heatmap, month-end budget forecast, MoM comparison, weekday vs. weekend split, Chart.js charts, recurring expense detection, and a savings simulator. |
-| 🔔 | **Notification Center** | WhatsApp-inspired inbox drawer with bell badge, unread filter, category icons, relative timestamps, mark read/all read, individual delete, clear-all confirmation, and page routing. |
+| 🔔 | **Notification Center** | Responsive inbox drawer (mobile bottom sheet on phones) with bell arrival animation, unread badge, **Recent / Today / Upcoming reminders / Earlier** grouping, mark read/all read, delete, clear-all confirmation, and page routing. |
 | 💬 | **Instant Toasts** | Snapchat-inspired stacked toast alerts with slide-in animation, status icons, hover-to-pause auto-dismissal, manual close, and mobile safe-area layout. |
-| 🌙 | **Notification Controls** | Master toggle, task/budget/calendar/expense triggers, chime & volume slider, browser push permissions, Quiet Hours schedule, and toast duration (`2.5s`, `3.5s`, `5s`). |
+| 🌙 | **Smart Reminders & Controls** | Custom task reminder date/time, 60-second scheduler with missed-reminder catch-up, master toggle, task/budget/calendar/expense triggers, chime & volume slider, browser push permissions, Quiet Hours schedule, and toast duration (`2.5s`, `3.5s`, `5s`). |
 | 📱 | **Installable PWA** | Add to your phone's home screen with offline caching (`vite-plugin-pwa` + Workbox), Light/Dark/System **Midnight Aurora** themes, and auto-update prompts. |
 | 📄 | **Export & Backup** | Download monthly PDF statements (`jspdf` + `jspdf-autotable`) or export/import complete JSON backups. |
 
@@ -91,7 +91,7 @@ runway (days)    = remaining budget / current daily pace
 | **Frontend** | React 19.2 · Vite 8.2 · Tailwind CSS 4.3 · Lucide React |
 | **Charts & PDF** | Chart.js 4.5 (`react-chartjs-2`) · `jspdf` · `jspdf-autotable` |
 | **State** | React Context API (`AuthContext`, `AppContext`) + `localStorage` cache |
-| **PWA & Offline** | `vite-plugin-pwa` (Workbox v5) · `sw-notifications.js` |
+| **PWA & Offline** | `vite-plugin-pwa` (Workbox v7) · `sw-notifications.js` |
 | **Backend & Auth** | Firebase 13.3 (Authentication + Cloud Firestore) |
 | **Linting & CI** | `oxlint` · GitHub Actions (`.github/workflows/ci.yml`) |
 | **Hosting** | Vercel (`vercel.json` SPA routing) |
