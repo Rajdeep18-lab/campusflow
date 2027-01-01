@@ -17,7 +17,51 @@ import {
 } from '../services/NotificationService';
 import { playReminderChime } from '../utils/soundUtils';
 import { useAuth } from './AuthContext';
-import { migrateLocalDataToFirestore } from '../firebase/firestore';
+import {
+  migrateLocalDataToFirestore,
+  fetchUserFirestoreData,
+  syncExpenseToFirestore,
+  deleteExpenseFromFirestore,
+  syncTodoToFirestore,
+  deleteTodoFromFirestore,
+  syncBudgetToFirestore,
+  syncProfileToFirestore,
+  syncPreferencesToFirestore,
+  syncCategoriesToFirestore,
+} from '../firebase/firestore';
+
+const getRecordTimestamp = (item) => {
+  const ts = item?.updatedAt?.toMillis?.()
+    ?? (typeof item?.updatedAt === 'string' ? Date.parse(item.updatedAt) : null)
+    ?? (typeof item?.createdAt === 'string' ? Date.parse(item.createdAt) : 0);
+  return Number.isFinite(ts) ? ts : 0;
+};
+
+const mergeRecordsById = (localList = [], remoteList = []) => {
+  const map = new Map();
+  [...remoteList, ...localList].forEach((item) => {
+    if (!item || !item.id) return;
+    const existing = map.get(item.id);
+    if (!existing) {
+      map.set(item.id, item);
+      return;
+    }
+    const existingTs = getRecordTimestamp(existing);
+    const nextTs = getRecordTimestamp(item);
+    map.set(item.id, nextTs >= existingTs ? { ...existing, ...item } : { ...item, ...existing });
+  });
+  return Array.from(map.values()).sort((a, b) => getRecordTimestamp(b) - getRecordTimestamp(a));
+};
+
+const safeParseJSON = (raw, fallback) => {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
 import { computeBudgetRunway } from '../utils/runwayUtils';
 
 const AppContext = createContext();
@@ -82,6 +126,8 @@ const getUserStorageKeys = (uid) => {
       categories: 'campusflow_categories_v2',
       preferences: 'campusflow_preferences_v2',
       migrated: 'campusflow_migrated_v2',
+      deletedExpenses: 'campusflow_deleted_expenses_v2',
+      deletedTodos: 'campusflow_deleted_todos_v2',
     };
   }
   return {
@@ -92,14 +138,35 @@ const getUserStorageKeys = (uid) => {
     categories: `campusflow_${uid}_categories`,
     preferences: `campusflow_${uid}_preferences`,
     migrated: `campusflow_${uid}_migrated`,
+    deletedExpenses: `campusflow_${uid}_deleted_expenses`,
+    deletedTodos: `campusflow_${uid}_deleted_todos`,
   };
+};
+
+const readTombstones = (key) => {
+  try {
+    const parsed = safeParseJSON(localStorage.getItem(key), []);
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+};
+
+const addTombstone = (key, id) => {
+  if (!key || !id) return;
+  try {
+    const next = readTombstones(key);
+    next.add(id);
+    const arr = Array.from(next).slice(-500);
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch { /* ignore quota */ }
 };
 
 export const AppProvider = ({ children }) => {
   const { currentUser, updateUserProfile } = useAuth();
   const currentUid = currentUser?.uid || null;
 
-  // Initial load helper
+  // Initial load helper (non-destructive: merges UID-scoped + legacy v2 keys without deleting legacy data)
   const loadInitialData = useCallback((uid) => {
     const keys = getUserStorageKeys(uid);
     let loadedProfile = { ...defaultProfile };
@@ -110,102 +177,85 @@ export const AppProvider = ({ children }) => {
     let loadedPreferences = { ...defaultPreferences };
 
     try {
-      if (uid) {
-        const isAlreadyMigrated = localStorage.getItem(keys.migrated);
-        const userHasExistingData = localStorage.getItem(keys.expenses);
+      const legacyProfile = safeParseJSON(localStorage.getItem('campusflow_profile_v2'), null);
+      const legacyExpenses = safeParseJSON(localStorage.getItem('campusflow_expenses_v2'), []);
+      const legacyBudget = safeParseJSON(localStorage.getItem('campusflow_budget_v2'), 0);
+      const legacyTodos = safeParseJSON(localStorage.getItem('campusflow_todos_v2'), []);
+      const legacyCategories = safeParseJSON(localStorage.getItem('campusflow_categories_v2'), []);
+      const legacyPrefs = safeParseJSON(localStorage.getItem('campusflow_preferences_v2'), null);
 
-        if (!isAlreadyMigrated && !userHasExistingData) {
-          const legacyProfileStr = localStorage.getItem('campusflow_profile_v2');
-          const legacyExpensesStr = localStorage.getItem('campusflow_expenses_v2');
-          const legacyBudgetStr = localStorage.getItem('campusflow_budget_v2');
-          const legacyTodosStr = localStorage.getItem('campusflow_todos_v2');
+      const savedProfile = safeParseJSON(localStorage.getItem(keys.profile), null);
+      const savedExpenses = safeParseJSON(localStorage.getItem(keys.expenses), []);
+      const savedBudget = safeParseJSON(localStorage.getItem(keys.budget), 0);
+      const savedTodos = safeParseJSON(localStorage.getItem(keys.todos), []);
+      const savedCategories = safeParseJSON(localStorage.getItem(keys.categories), []);
+      const savedPreferences = safeParseJSON(localStorage.getItem(keys.preferences), null);
 
-          if (legacyProfileStr) {
-            try { loadedProfile = { ...defaultProfile, ...JSON.parse(legacyProfileStr) }; } catch { /* ignore */ }
-          }
-          if (legacyExpensesStr) {
-            try { loadedExpenses = JSON.parse(legacyExpensesStr); } catch { /* ignore */ }
-          }
-          if (legacyBudgetStr) {
-            try { loadedBudget = JSON.parse(legacyBudgetStr); } catch { /* ignore */ }
-          }
-          if (legacyTodosStr) {
-            try { loadedTodos = JSON.parse(legacyTodosStr); } catch { /* ignore */ }
-          }
-
-          if (!loadedProfile.name && currentUser?.displayName) {
-            loadedProfile.name = currentUser.displayName;
-          }
-          if (!loadedProfile.avatarUrl && currentUser?.photoURL) {
-            loadedProfile.avatarUrl = currentUser.photoURL;
-          }
-
-          localStorage.setItem(keys.profile, JSON.stringify(loadedProfile));
-          localStorage.setItem(keys.expenses, JSON.stringify(loadedExpenses));
-          localStorage.setItem(keys.budget, JSON.stringify(loadedBudget));
-          localStorage.setItem(keys.todos, JSON.stringify(loadedTodos));
-          localStorage.setItem(keys.migrated, 'true');
-
-          migrateLocalDataToFirestore(uid, {
-            profile: loadedProfile,
-            expenses: loadedExpenses,
-            monthlyBudget: loadedBudget,
-            todos: loadedTodos,
-          }).catch(err => console.warn('[CampusFlow] Background Firestore migration note:', err));
-
-          return {
-            profile: loadedProfile,
-            expenses: loadedExpenses,
-            budget: loadedBudget,
-            todos: loadedTodos,
-            categories: loadedCategories,
-            preferences: loadedPreferences,
-          };
-        }
-      }
-
-      // Standard load from scoped keys
-      const savedProfile = localStorage.getItem(keys.profile);
-      if (savedProfile) {
-        loadedProfile = { ...defaultProfile, ...JSON.parse(savedProfile) };
-      } else if (currentUser?.displayName) {
+      loadedProfile = {
+        ...defaultProfile,
+        ...(legacyProfile || {}),
+        ...(savedProfile || {}),
+      };
+      if (!loadedProfile.name && currentUser?.displayName) {
         loadedProfile.name = currentUser.displayName;
       }
-      if (currentUser?.photoURL && !loadedProfile.avatarUrl) {
+      if (!loadedProfile.avatarUrl && currentUser?.photoURL) {
         loadedProfile.avatarUrl = currentUser.photoURL;
       }
 
-      const savedExpenses = localStorage.getItem(keys.expenses);
-      if (savedExpenses) {
-        loadedExpenses = JSON.parse(savedExpenses);
-      }
+      if (uid) {
+        // Non-destructive merge: recover legacy expenses/todos/categories while respecting deletion tombstones
+        const deletedExpIds = readTombstones(keys.deletedExpenses);
+        const deletedTodoIds = readTombstones(keys.deletedTodos);
+        const isAlreadyMigrated = localStorage.getItem(keys.migrated);
+        const safeScopedExpenses = (Array.isArray(savedExpenses) ? savedExpenses : []).filter(e => !deletedExpIds.has(e?.id));
+        const safeLegacyExpenses = (Array.isArray(legacyExpenses) ? legacyExpenses : []).filter(e => !deletedExpIds.has(e?.id));
+        const safeScopedTodos = (Array.isArray(savedTodos) ? savedTodos : []).filter(t => !deletedTodoIds.has(t?.id));
+        const safeLegacyTodos = (Array.isArray(legacyTodos) ? legacyTodos : []).filter(t => !deletedTodoIds.has(t?.id));
 
-      const savedBudget = localStorage.getItem(keys.budget);
-      if (savedBudget) {
-        loadedBudget = JSON.parse(savedBudget);
-      }
+        loadedExpenses = safeScopedExpenses.length > 0
+          ? safeScopedExpenses
+          : mergeRecordsById(safeScopedExpenses, safeLegacyExpenses);
+        loadedTodos = safeScopedTodos.length > 0
+          ? safeScopedTodos
+          : mergeRecordsById(safeScopedTodos, safeLegacyTodos);
+        loadedCategories = (Array.isArray(savedCategories) && savedCategories.length > 0)
+          ? savedCategories
+          : (Array.isArray(legacyCategories) ? legacyCategories : []);
+        loadedBudget = (typeof savedBudget === 'number' && savedBudget > 0)
+          ? savedBudget
+          : (typeof legacyBudget === 'number' ? legacyBudget : 0);
 
-      const savedTodos = localStorage.getItem(keys.todos);
-      if (savedTodos) {
-        loadedTodos = JSON.parse(savedTodos);
-      }
+        const parsedPrefs = savedPreferences || legacyPrefs;
+        if (parsedPrefs && typeof parsedPrefs === 'object') {
+          loadedPreferences = {
+            ...defaultPreferences,
+            ...parsedPrefs,
+            budgetAlertThresholds: {
+              ...defaultPreferences.budgetAlertThresholds,
+              ...(parsedPrefs?.budgetAlertThresholds || {}),
+            },
+          };
+        }
 
-      const savedCategories = localStorage.getItem(keys.categories);
-      if (savedCategories) {
-        loadedCategories = JSON.parse(savedCategories);
-      }
-
-      const savedPreferences = localStorage.getItem(keys.preferences);
-      if (savedPreferences) {
-        const parsedPrefs = JSON.parse(savedPreferences);
-        loadedPreferences = {
-          ...defaultPreferences,
-          ...parsedPrefs,
-          budgetAlertThresholds: {
-            ...defaultPreferences.budgetAlertThresholds,
-            ...(parsedPrefs?.budgetAlertThresholds || {}),
-          },
-        };
+        if (!isAlreadyMigrated && (loadedExpenses.length > 0 || loadedTodos.length > 0 || loadedBudget > 0)) {
+          localStorage.setItem(keys.migrated, 'true');
+        }
+      } else {
+        loadedExpenses = Array.isArray(savedExpenses) ? savedExpenses : [];
+        loadedTodos = Array.isArray(savedTodos) ? savedTodos : [];
+        loadedCategories = Array.isArray(savedCategories) ? savedCategories : [];
+        loadedBudget = typeof savedBudget === 'number' ? savedBudget : 0;
+        if (savedPreferences && typeof savedPreferences === 'object') {
+          loadedPreferences = {
+            ...defaultPreferences,
+            ...savedPreferences,
+            budgetAlertThresholds: {
+              ...defaultPreferences.budgetAlertThresholds,
+              ...(savedPreferences?.budgetAlertThresholds || {}),
+            },
+          };
+        }
       }
     } catch (e) {
       console.error('[CampusFlow] Failed to load data from storage:', e);
@@ -230,9 +280,101 @@ export const AppProvider = ({ children }) => {
   const [customCategories, setCustomCategories] = useState(initialData.categories);
   const [preferences, setPreferences] = useState(initialData.preferences);
 
-  // When authenticated user changes, reload data and user-scoped notifications
+  // Guard preventing stale state writes from overwriting another user's localStorage during UID transitions
+  const hydratedUidRef = useRef(currentUid);
+  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'offline'
+
+  const reconcileWithCloud = useCallback(async (uid, localSnapshot) => {
+    if (!uid) return;
+    setSyncStatus('syncing');
+    const cloud = await fetchUserFirestoreData(uid);
+    if (!cloud) {
+      setSyncStatus('offline');
+      return;
+    }
+
+    const keys = getUserStorageKeys(uid);
+    const deletedExpIds = readTombstones(keys.deletedExpenses);
+    const deletedTodoIds = readTombstones(keys.deletedTodos);
+
+    const cloudExpensesFiltered = (cloud.expenses || []).filter(e => !deletedExpIds.has(e?.id));
+    const cloudTodosFiltered = (cloud.todos || []).filter(t => !deletedTodoIds.has(t?.id));
+
+    // Retry pending cloud deletions for any tombstoned records that still exist in Firestore
+    (cloud.expenses || []).forEach(e => {
+      if (e?.id && deletedExpIds.has(e.id)) deleteExpenseFromFirestore(uid, e.id);
+    });
+    (cloud.todos || []).forEach(t => {
+      if (t?.id && deletedTodoIds.has(t.id)) deleteTodoFromFirestore(uid, t.id);
+    });
+
+    const mergedExpenses = mergeRecordsById(
+      (localSnapshot.expenses || []).filter(e => !deletedExpIds.has(e?.id)),
+      cloudExpensesFiltered
+    );
+    const mergedTodos = mergeRecordsById(
+      (localSnapshot.todos || []).filter(t => !deletedTodoIds.has(t?.id)),
+      cloudTodosFiltered
+    );
+    const mergedBudget =
+      typeof localSnapshot.budget === 'number' && localSnapshot.budget > 0
+        ? localSnapshot.budget
+        : (typeof cloud.monthlyBudget === 'number' ? cloud.monthlyBudget : 0);
+    const mergedCategories =
+      Array.isArray(cloud.categories) && cloud.categories.length > 0
+        ? mergeRecordsById(localSnapshot.categories, cloud.categories)
+        : localSnapshot.categories;
+    const mergedProfile = {
+      ...defaultProfile,
+      ...(cloud.profile || {}),
+      ...(localSnapshot.profile?.name ? localSnapshot.profile : {}),
+    };
+    const mergedPrefs = cloud.preferences
+      ? {
+          ...defaultPreferences,
+          ...cloud.preferences,
+          ...localSnapshot.preferences,
+          budgetAlertThresholds: {
+            ...defaultPreferences.budgetAlertThresholds,
+            ...(cloud.preferences?.budgetAlertThresholds || {}),
+            ...(localSnapshot.preferences?.budgetAlertThresholds || {}),
+          },
+        }
+      : localSnapshot.preferences;
+
+    if (hydratedUidRef.current !== uid) return;
+
+    setExpenses(mergedExpenses);
+    setTodos(mergedTodos);
+    setMonthlyBudget(mergedBudget);
+    setCustomCategories(mergedCategories);
+    setProfile(mergedProfile);
+    setPreferences(mergedPrefs);
+
+    // Push any local-only records (e.g. recovered from legacy keys or created offline) up to Firestore safely
+    const cloudExpIds = new Set((cloud.expenses || []).map(e => e.id));
+    const cloudTodoIds = new Set((cloud.todos || []).map(t => t.id));
+    const missingExpenses = mergedExpenses.filter(e => !cloudExpIds.has(e.id));
+    const missingTodos = mergedTodos.filter(t => !cloudTodoIds.has(t.id));
+    const needBudgetPush = mergedBudget > 0 && (!cloud.monthlyBudget || cloud.monthlyBudget <= 0);
+
+    if (missingExpenses.length > 0 || missingTodos.length > 0 || needBudgetPush) {
+      await migrateLocalDataToFirestore(uid, {
+        profile: mergedProfile,
+        monthlyBudget: mergedBudget,
+        expenses: missingExpenses,
+        todos: missingTodos,
+        categories: mergedCategories,
+      });
+    }
+
+    setSyncStatus('synced');
+  }, []);
+
+  // When authenticated user changes, reload local data synchronously guard-first, then reconcile with Firestore
   useEffect(() => {
     const data = loadInitialData(currentUid);
+    hydratedUidRef.current = currentUid;
     setProfile(data.profile);
     setExpenses(data.expenses);
     setMonthlyBudget(data.budget);
@@ -240,7 +382,24 @@ export const AppProvider = ({ children }) => {
     setCustomCategories(data.categories);
     setPreferences(data.preferences);
     setNotifications(loadUserNotifications(currentUid));
-  }, [currentUid, loadInitialData]);
+
+    if (currentUid) {
+      reconcileWithCloud(currentUid, data);
+    } else {
+      setSyncStatus('idle');
+    }
+  }, [currentUid, loadInitialData, reconcileWithCloud]);
+
+  // Re-sync cleanly when browser returns online
+  useEffect(() => {
+    if (typeof window === 'undefined' || !currentUid) return;
+    const onOnline = () => {
+      const data = loadInitialData(currentUid);
+      reconcileWithCloud(currentUid, data);
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [currentUid, loadInitialData, reconcileWithCloud]);
 
   // UI & Navigation States
   const [activePage, setActivePageState] = useState('dashboard');
@@ -325,8 +484,9 @@ export const AppProvider = ({ children }) => {
     }
   }, [preferences.themeMode, profile.theme]);
 
-  // Synchronize to LocalStorage using user-scoped keys
+  // Synchronize to LocalStorage using user-scoped keys (guarded against UID race condition)
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.profile, JSON.stringify(profile));
@@ -336,6 +496,7 @@ export const AppProvider = ({ children }) => {
   }, [profile, currentUid]);
 
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.expenses, JSON.stringify(expenses));
@@ -345,6 +506,7 @@ export const AppProvider = ({ children }) => {
   }, [expenses, currentUid]);
 
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.budget, JSON.stringify(monthlyBudget));
@@ -354,6 +516,7 @@ export const AppProvider = ({ children }) => {
   }, [monthlyBudget, currentUid]);
 
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.todos, JSON.stringify(todos));
@@ -363,6 +526,7 @@ export const AppProvider = ({ children }) => {
   }, [todos, currentUid]);
 
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.categories, JSON.stringify(customCategories));
@@ -372,6 +536,7 @@ export const AppProvider = ({ children }) => {
   }, [customCategories, currentUid]);
 
   useEffect(() => {
+    if (hydratedUidRef.current !== currentUid) return;
     const keys = getUserStorageKeys(currentUid);
     try {
       localStorage.setItem(keys.preferences, JSON.stringify(preferences));
@@ -829,6 +994,7 @@ export const AppProvider = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
     setExpenses(prev => [item, ...prev]);
+    if (currentUid) syncExpenseToFirestore(currentUid, item);
     if (preferences.expenseConfirmation) {
       showToast(`Expense "${item.title}" added (${formatCurrency(item.amount)})`);
       pushNotificationItems(
@@ -865,15 +1031,21 @@ export const AppProvider = ({ children }) => {
       date: fields.date,
       notes: fields.notes !== undefined ? fields.notes.trim() : undefined,
     };
-    setExpenses(prev => prev.map(e => e.id === id ? {
-      ...e,
-      title: updatedFields.title,
-      amount: updatedFields.amount,
-      category: fields.category || e.category || 'Food',
-      paymentMethod: fields.paymentMethod || e.paymentMethod || 'UPI',
-      date: fields.date || e.date,
-      notes: updatedFields.notes !== undefined ? updatedFields.notes : (e.notes || ''),
-    } : e));
+    setExpenses(prev => prev.map(e => {
+      if (e.id !== id) return e;
+      const updated = {
+        ...e,
+        title: updatedFields.title,
+        amount: updatedFields.amount,
+        category: fields.category || e.category || 'Food',
+        paymentMethod: fields.paymentMethod || e.paymentMethod || 'UPI',
+        date: fields.date || e.date,
+        notes: updatedFields.notes !== undefined ? updatedFields.notes : (e.notes || ''),
+        updatedAt: new Date().toISOString(),
+      };
+      if (currentUid) syncExpenseToFirestore(currentUid, updated);
+      return updated;
+    }));
     setSelectedExpense(prev => prev && prev.id === id ? {
       ...prev,
       title: updatedFields.title,
@@ -888,7 +1060,10 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteExpense = (id) => {
+    const keys = getUserStorageKeys(currentUid);
+    addTombstone(keys.deletedExpenses, id);
     setExpenses(prev => prev.filter(e => e.id !== id));
+    if (currentUid) deleteExpenseFromFirestore(currentUid, id);
     setSelectedExpense(prev => prev && prev.id === id ? null : prev);
     setEditingExpense(prev => prev && prev.id === id ? null : prev);
     showToast('Expense deleted', 'info');
@@ -904,6 +1079,7 @@ export const AppProvider = ({ children }) => {
         createdAt: new Date().toISOString(),
       };
       setExpenses(prev => [dup, ...prev]);
+      if (currentUid) syncExpenseToFirestore(currentUid, dup);
       showToast(`Duplicated "${target.title}"`);
     }
   };
@@ -927,13 +1103,21 @@ export const AppProvider = ({ children }) => {
       light,
       dark,
     };
-    setCustomCategories(prev => [...prev, newCat]);
+    setCustomCategories(prev => {
+      const next = [...prev, newCat];
+      if (currentUid) syncCategoriesToFirestore(currentUid, next);
+      return next;
+    });
     showToast(`Category "${trimmed}" created!`);
     return newCat;
   };
 
   const deleteCustomCategory = (id) => {
-    setCustomCategories(prev => prev.filter(c => c.id !== id));
+    setCustomCategories(prev => {
+      const next = prev.filter(c => c.id !== id);
+      if (currentUid) syncCategoriesToFirestore(currentUid, next);
+      return next;
+    });
     showToast('Custom category removed', 'info');
   };
 
@@ -955,6 +1139,7 @@ export const AppProvider = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
     setTodos(prev => [item, ...prev]);
+    if (currentUid) syncTodoToFirestore(currentUid, item);
     showToast(`Task "${item.title}" created!`);
     if (preferences.notifTaskReminders) {
       pushNotificationItems(
@@ -982,15 +1167,21 @@ export const AppProvider = ({ children }) => {
       showToast('Task title is required', 'danger');
       return false;
     }
-    setTodos(prev => prev.map(t => t.id === id ? {
-      ...t,
-      title: fields.title.trim(),
-      priority: fields.priority || 'Medium',
-      dueDate: fields.dueDate || t.dueDate,
-      tag: fields.tag !== undefined ? fields.tag.trim() : (t.tag || ''),
-      reminderDate: fields.reminderDate !== undefined ? (fields.reminderDate || null) : (t.reminderDate || null),
-      reminderTime: fields.reminderDate !== undefined ? (fields.reminderDate ? (fields.reminderTime || '09:00') : null) : (t.reminderTime || null),
-    } : t));
+    setTodos(prev => prev.map(t => {
+      if (t.id !== id) return t;
+      const updated = {
+        ...t,
+        title: fields.title.trim(),
+        priority: fields.priority || 'Medium',
+        dueDate: fields.dueDate || t.dueDate,
+        tag: fields.tag !== undefined ? fields.tag.trim() : (t.tag || ''),
+        reminderDate: fields.reminderDate !== undefined ? (fields.reminderDate || null) : (t.reminderDate || null),
+        reminderTime: fields.reminderDate !== undefined ? (fields.reminderDate ? (fields.reminderTime || '09:00') : null) : (t.reminderTime || null),
+        updatedAt: new Date().toISOString(),
+      };
+      if (currentUid) syncTodoToFirestore(currentUid, updated);
+      return updated;
+    }));
     showToast('Task updated!');
     return true;
   };
@@ -1000,8 +1191,10 @@ export const AppProvider = ({ children }) => {
     setTodos(prev => prev.map(t => {
       if (t.id === id) {
         const nextState = !t.completed;
+        const updated = { ...t, completed: nextState, updatedAt: new Date().toISOString() };
+        if (currentUid) syncTodoToFirestore(currentUid, updated);
         showToast(nextState ? 'Task completed' : 'Task pending', nextState ? 'success' : 'info');
-        return { ...t, completed: nextState };
+        return updated;
       }
       return t;
     }));
@@ -1026,7 +1219,10 @@ export const AppProvider = ({ children }) => {
   };
 
   const deleteTodo = (id) => {
+    const keys = getUserStorageKeys(currentUid);
+    addTombstone(keys.deletedTodos, id);
     setTodos(prev => prev.filter(t => t.id !== id));
+    if (currentUid) deleteTodoFromFirestore(currentUid, id);
     showToast('Task deleted', 'info');
   };
 
@@ -1038,13 +1234,18 @@ export const AppProvider = ({ children }) => {
       return false;
     }
     setMonthlyBudget(val);
+    if (currentUid) syncBudgetToFirestore(currentUid, val);
     showToast(`Monthly budget set to ${formatCurrency(val)}`);
     return true;
   };
 
   // ── Profile & Theme Handlers ──
   const updateProfile = async (fields) => {
-    setProfile(prev => ({ ...prev, ...fields }));
+    setProfile(prev => {
+      const next = { ...prev, ...fields };
+      if (currentUid) syncProfileToFirestore(currentUid, next);
+      return next;
+    });
     if (currentUser && (fields.name || fields.avatarUrl)) {
       try {
         await updateUserProfile?.({
@@ -1059,7 +1260,11 @@ export const AppProvider = ({ children }) => {
   };
 
   const updatePreferences = (newPrefs) => {
-    setPreferences(prev => ({ ...prev, ...newPrefs }));
+    setPreferences(prev => {
+      const next = { ...prev, ...newPrefs };
+      if (currentUid) syncPreferencesToFirestore(currentUid, next);
+      return next;
+    });
     if (newPrefs.themeMode === 'light' || newPrefs.themeMode === 'dark') {
       setProfile(prev => ({ ...prev, theme: newPrefs.themeMode }));
     }
@@ -1227,6 +1432,7 @@ export const AppProvider = ({ children }) => {
         toastMessage: toasts[0] || null,
         showToast,
         dismissToast,
+        syncStatus,
 
         // Modal triggers
         isQuickAddExpenseOpen,

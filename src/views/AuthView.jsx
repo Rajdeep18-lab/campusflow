@@ -7,12 +7,57 @@ import {
   Check,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { BrandStack, BrandLockup } from '../components/brand/BrandLogo';
+
+const AUTH_TOKENS = {
+  forest: '#14532D',
+  forestHover: '#166534',
+  sage: '#4D7C5D',
+  sageSoft: '#E8F1EB',
+  mutedGreen: '#2F6F4E',
+  bg: '#F8F7F2',
+  card: '#FFFDF8',
+  panel: '#183C28',
+  panelBorder: '#26533A',
+  panelText: '#F8F7F2',
+  panelMuted: '#C7D8CD',
+  ink: '#1E2421',
+  muted: '#5C6660',
+  border: '#D9E2DC',
+  inputBg: '#FFFFFF',
+  danger: '#B42318',
+  dangerSoft: '#FEF3F2',
+  dangerBorder: '#FECDCA',
+  warn: '#B54708',
+};
+
+const AuthBrandMark = ({ size = 40, dark = false }) => (
+  <div
+    style={{
+      width: size,
+      height: size,
+      borderRadius: Math.round(size * 0.28),
+      background: dark ? '#204B33' : AUTH_TOKENS.sageSoft,
+      border: `1px solid ${dark ? '#2F6546' : '#C8DBD0'}`,
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    }}
+    aria-hidden="true"
+  >
+    <svg width={Math.round(size * 0.62)} height={Math.round(size * 0.62)} viewBox="0 0 64 64" fill="none">
+      <rect x="6" y="42" width="30" height="10" rx="5" fill={dark ? '#F8F7F2' : AUTH_TOKENS.ink} />
+      <rect x="17" y="27" width="30" height="10" rx="5" fill={dark ? '#C7D8CD' : AUTH_TOKENS.sage} />
+      <rect x="28" y="12" width="30" height="10" rx="5" fill={dark ? '#86B89A' : AUTH_TOKENS.forest} />
+    </svg>
+  </div>
+);
 
 export const AuthView = () => {
   const {
     login,
     signup,
+    signInWithGoogle,
     resetPassword,
     authError,
     setAuthError,
@@ -47,10 +92,10 @@ export const AuthView = () => {
     if (/[0-9]/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd) || /[A-Z]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: 1, text: 'Weak. Add more characters.', color: 'var(--danger)' };
-    if (score === 2) return { score: 2, text: 'Fair. Try 8+ characters with numbers.', color: 'var(--warning)' };
-    if (score === 3) return { score: 3, text: 'Good password.', color: 'var(--success)' };
-    return { score: 4, text: 'Strong password.', color: 'var(--success)' };
+    if (score <= 1) return { score: 1, text: 'Weak. Add more characters.', color: AUTH_TOKENS.danger };
+    if (score === 2) return { score: 2, text: 'Fair. Try 8+ characters with numbers.', color: AUTH_TOKENS.warn };
+    if (score === 3) return { score: 3, text: 'Good password.', color: AUTH_TOKENS.mutedGreen };
+    return { score: 4, text: 'Strong password.', color: AUTH_TOKENS.forest };
   };
 
   const strength = getPasswordStrength(password);
@@ -110,91 +155,176 @@ export const AuthView = () => {
     }
   };
 
-  const handleGoogleClick = () => {
-    setLocalError('Google Sign-in requires OAuth configuration in Firebase Console. Sign in with your email and password below.');
+  const handleGoogleClick = async () => {
+    setLocalError('');
+    setAuthError?.(null);
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setLocalError(err.message || 'Google Sign-in failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const currentError = localError || authError;
 
+  const inputStyle = {
+    width: '100%',
+    minHeight: 44,
+    padding: '10px 13px',
+    borderRadius: 12,
+    border: `1px solid ${AUTH_TOKENS.border}`,
+    background: AUTH_TOKENS.inputBg,
+    color: AUTH_TOKENS.ink,
+    fontSize: 14,
+    outline: 'none',
+    transition: 'border-color 150ms ease, box-shadow 150ms ease',
+  };
+
+  const labelStyle = {
+    display: 'block',
+    marginBottom: 6,
+    fontSize: 11.5,
+    fontWeight: 600,
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    color: AUTH_TOKENS.muted,
+  };
+
+  const primaryBtnStyle = {
+    width: '100%',
+    minHeight: 45,
+    borderRadius: 12,
+    border: 'none',
+    background: AUTH_TOKENS.forest,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 600,
+    cursor: loading ? 'not-allowed' : 'pointer',
+    opacity: loading ? 0.72 : 1,
+    transition: 'background-color 160ms ease, transform 120ms ease',
+  };
+
+  const secondaryBtnStyle = {
+    width: '100%',
+    minHeight: 44,
+    borderRadius: 12,
+    border: `1px solid ${AUTH_TOKENS.border}`,
+    background: '#FFFFFF',
+    color: AUTH_TOKENS.ink,
+    fontSize: 14,
+    fontWeight: 500,
+    cursor: loading ? 'not-allowed' : 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    transition: 'background-color 150ms ease, border-color 150ms ease',
+  };
+
+  const cardStyle = {
+    background: AUTH_TOKENS.card,
+    border: `1px solid ${AUTH_TOKENS.border}`,
+    borderRadius: 20,
+    padding: '28px 26px',
+    boxShadow: '0 10px 30px rgba(20, 83, 45, 0.06)',
+  };
+
+  const linkBtnStyle = {
+    background: 'transparent',
+    border: 'none',
+    color: AUTH_TOKENS.mutedGreen,
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: 'pointer',
+    padding: 2,
+  };
+
   return (
-    <div style={{ minHeight: '100vh', width: '100%', display: 'flex', background: 'var(--bg)', color: 'var(--ink)' }}>
-      {/* ── Left Brand Panel (Ink, Desktop >= 1024px) ── */}
+    <div style={{ minHeight: '100vh', width: '100%', display: 'flex', background: AUTH_TOKENS.bg, color: AUTH_TOKENS.ink }}>
+      {/* ── Left Brand Panel (Forest Green, Desktop >= 1024px) ── */}
       <aside
         className="hidden lg:flex"
         aria-label="CampusFlow brand introduction"
         style={{
-          width: 520,
-          minWidth: 520,
-          background: '#101A2B',
-          color: '#F1F5F9',
-          borderRight: '1px solid #293B55',
-          padding: '56px',
+          width: 500,
+          minWidth: 500,
+          background: AUTH_TOKENS.panel,
+          color: AUTH_TOKENS.panelText,
+          borderRight: `1px solid ${AUTH_TOKENS.panelBorder}`,
+          padding: '52px',
           flexDirection: 'column',
           justifyContent: 'space-between',
           position: 'relative',
-          overflow: 'hidden',
         }}
       >
-        <BrandStack markSize={52} wordmarkSize="1.625rem" theme="dark" />
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+          <AuthBrandMark size={44} dark />
+          <span
+            className="font-display"
+            style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.03em', color: AUTH_TOKENS.panelText }}
+          >
+            campusflow
+          </span>
+        </div>
 
-        <div style={{ maxWidth: 400 }}>
-          {/* Three-bar rising motif */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 24 }} aria-hidden="true">
-            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#293B55' }} />
-            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#64748B' }} />
-            <span style={{ width: 28, height: 3, borderRadius: 2, background: '#38BDF8' }} />
+        <div style={{ maxWidth: 390 }}>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 22 }} aria-hidden="true">
+            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#2F6546' }} />
+            <span style={{ width: 22, height: 3, borderRadius: 2, background: '#5E8F73' }} />
+            <span style={{ width: 28, height: 3, borderRadius: 2, background: '#86B89A' }} />
           </div>
 
           <h1
             className="font-display"
             style={{
-              fontSize: '2.25rem',
-              fontWeight: 500,
-              lineHeight: 1.18,
+              fontSize: '2.15rem',
+              fontWeight: 600,
+              lineHeight: 1.2,
               letterSpacing: '-0.025em',
-              color: '#F1F5F9',
-              margin: '0 0 18px',
+              color: AUTH_TOKENS.panelText,
+              margin: '0 0 16px',
             }}
           >
             {mode === 'signup'
-              ? 'Start the semester with a clear ledger.'
-              : 'Every rupee, every deadline, on one calm ledger.'}
+              ? 'Start the semester with calm clarity.'
+              : 'Every rupee, every deadline, in one calm space.'}
           </h1>
 
           <p
-            className="font-display"
             style={{
-              fontSize: '1rem',
-              fontStyle: 'italic',
-              lineHeight: 1.55,
-              color: '#A7B6CC',
-              margin: '0 0 32px',
+              fontSize: '0.975rem',
+              lineHeight: 1.6,
+              color: AUTH_TOKENS.panelMuted,
+              margin: '0 0 30px',
             }}
           >
             Track your daily pace, safeguard monthly runway, and stay ahead of campus submissions offline-first.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
             {[
-              'Budget runway & daily pace forecasting',
-              'Command-style quick entry & margin notes',
-              'Offline-first PWA with JSON & PDF statements',
+              'Budget runway & safe daily spending pace',
+              'Smart task deadlines & instant reminders',
+              'Cloud sync with offline-first PWA support',
             ].map(line => (
-              <div key={line} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5, color: '#F1F5F9' }}>
+              <div key={line} style={{ display: 'flex', alignItems: 'center', gap: 11, fontSize: 13.5, color: AUTH_TOKENS.panelText }}>
                 <span
                   style={{
-                    width: 18,
-                    height: 18,
+                    width: 20,
+                    height: 20,
                     borderRadius: 6,
-                    background: 'rgba(56, 189, 248, 0.14)',
-                    color: '#38BDF8',
+                    background: 'rgba(134, 184, 154, 0.18)',
+                    color: '#A7D0B6',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  <Check size={12} strokeWidth={2.5} />
+                  <Check size={12} strokeWidth={2.6} />
                 </span>
                 <span>{line}</span>
               </div>
@@ -202,12 +332,12 @@ export const AuthView = () => {
           </div>
         </div>
 
-        <div style={{ fontSize: 12.5, color: '#A7B6CC', borderTop: '1px solid #293B55', paddingTop: 18 }}>
-          Midnight Aurora · Rising Rules Edition
+        <div style={{ fontSize: 12.5, color: AUTH_TOKENS.panelMuted, borderTop: `1px solid ${AUTH_TOKENS.panelBorder}`, paddingTop: 18 }}>
+          CampusFlow · Student Finance &amp; Productivity
         </div>
       </aside>
 
-      {/* ── Right Form Panel ── */}
+      {/* ── Right Form Panel (Warm Off-White & Soft Cream) ── */}
       <main
         style={{
           flex: 1,
@@ -217,24 +347,31 @@ export const AuthView = () => {
           justifyContent: 'center',
           padding: '32px 20px',
           minHeight: '100vh',
+          background: AUTH_TOKENS.bg,
         }}
       >
         {/* Mobile/Tablet Lockup (< 1024px) */}
-        <div className="flex lg:hidden" style={{ marginBottom: 28 }}>
-          <BrandLockup fontSize="1.375rem" />
+        <div className="flex lg:hidden" style={{ marginBottom: 26, alignItems: 'center', gap: 10 }}>
+          <AuthBrandMark size={36} dark={false} />
+          <span
+            className="font-display"
+            style={{ fontSize: '1.375rem', fontWeight: 700, letterSpacing: '-0.03em', color: AUTH_TOKENS.ink }}
+          >
+            campusflow
+          </span>
         </div>
 
-        <div style={{ width: '100%', maxWidth: 400 }}>
+        <div style={{ width: '100%', maxWidth: 412 }}>
           {mode === 'forgot' ? (
             !resetSent ? (
-              <div className="ledger-card" style={{ padding: 26 }}>
+              <div style={cardStyle}>
                 <div
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 42,
+                    height: 42,
                     borderRadius: 12,
-                    background: 'var(--accent-soft)',
-                    color: 'var(--accent)',
+                    background: AUTH_TOKENS.sageSoft,
+                    color: AUTH_TOKENS.forest,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -244,22 +381,33 @@ export const AuthView = () => {
                   <Lock size={18} />
                 </div>
 
-                <h2 className="font-display" style={{ fontSize: '1.5rem', fontWeight: 500, color: 'var(--ink)', margin: '0 0 6px' }}>
+                <h2 className="font-display" style={{ fontSize: '1.5rem', fontWeight: 600, color: AUTH_TOKENS.ink, margin: '0 0 6px' }}>
                   Reset password
                 </h2>
-                <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 20px' }}>
+                <p style={{ fontSize: 13.5, color: AUTH_TOKENS.muted, lineHeight: 1.5, margin: '0 0 20px' }}>
                   Enter your account email and we will send a password reset link.
                 </p>
 
                 {currentError && (
-                  <div role="alert" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--danger-soft)', border: '1px solid var(--danger)', color: 'var(--danger)', fontSize: 13, marginBottom: 14 }}>
+                  <div
+                    role="alert"
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: AUTH_TOKENS.dangerSoft,
+                      border: `1px solid ${AUTH_TOKENS.dangerBorder}`,
+                      color: AUTH_TOKENS.danger,
+                      fontSize: 13,
+                      marginBottom: 14,
+                    }}
+                  >
                     {currentError}
                   </div>
                 )}
 
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div>
-                    <label htmlFor="auth-forgot-email" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    <label htmlFor="auth-forgot-email" style={labelStyle}>
                       Email address
                     </label>
                     <input
@@ -268,59 +416,69 @@ export const AuthView = () => {
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       placeholder="you@college.edu"
-                      className="ledger-input"
+                      style={inputStyle}
                       required
                       autoFocus
                     />
                   </div>
-                  <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%' }}>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    style={primaryBtnStyle}
+                    onMouseEnter={e => { if (!loading) e.currentTarget.style.background = AUTH_TOKENS.forestHover; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = AUTH_TOKENS.forest; }}
+                  >
                     {loading ? 'Sending link...' : 'Send reset link'}
                   </button>
                 </form>
 
                 <div style={{ marginTop: 18, textAlign: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('login')}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: 36 }}
-                  >
+                  <button type="button" onClick={() => switchMode('login')} style={linkBtnStyle}>
                     Back to sign in
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="ledger-card" style={{ padding: 26 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+              <div style={cardStyle}>
+                <div
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 12,
+                    background: AUTH_TOKENS.sageSoft,
+                    color: AUTH_TOKENS.forest,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 16,
+                  }}
+                >
                   <CheckCircle2 size={20} />
                 </div>
-                <h2 className="font-display" style={{ fontSize: '1.5rem', fontWeight: 500, color: 'var(--ink)', margin: '0 0 6px' }}>
+                <h2 className="font-display" style={{ fontSize: '1.5rem', fontWeight: 600, color: AUTH_TOKENS.ink, margin: '0 0 6px' }}>
                   Check your email
                 </h2>
-                <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5, margin: '0 0 18px' }}>
-                  We sent a password reset link to <strong style={{ color: 'var(--ink)' }}>{email}</strong>.
+                <p style={{ fontSize: 13.5, color: AUTH_TOKENS.muted, lineHeight: 1.5, margin: '0 0 18px' }}>
+                  We sent a password reset link to <strong style={{ color: AUTH_TOKENS.ink }}>{email}</strong>.
                 </p>
-                <button type="button" onClick={handleSubmit} disabled={loading} className="btn btn-secondary" style={{ width: '100%', marginBottom: 12 }}>
+                <button type="button" onClick={handleSubmit} disabled={loading} style={{ ...secondaryBtnStyle, marginBottom: 12 }}>
                   {loading ? 'Sending...' : 'Resend link'}
                 </button>
                 <div style={{ textAlign: 'center' }}>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('login')}
-                    style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: 36 }}
-                  >
+                  <button type="button" onClick={() => switchMode('login')} style={linkBtnStyle}>
                     Back to sign in
                   </button>
                 </div>
               </div>
             )
           ) : (
-            <div className="ledger-card" style={{ padding: '28px 26px' }}>
+            <div style={cardStyle}>
               <div style={{ marginBottom: 22 }}>
-                <div className="label-caps" style={{ marginBottom: 4 }}>
+                <div style={{ ...labelStyle, marginBottom: 4, color: AUTH_TOKENS.sage }}>
                   {mode === 'login' ? 'Sign In' : 'Create Account'}
                 </div>
-                <h2 className="font-display" style={{ fontSize: '1.625rem', fontWeight: 500, color: 'var(--ink)', margin: 0, letterSpacing: '-0.02em' }}>
-                  {mode === 'login' ? 'Welcome back' : 'Open your ledger'}
+                <h2 className="font-display" style={{ fontSize: '1.625rem', fontWeight: 600, color: AUTH_TOKENS.ink, margin: 0, letterSpacing: '-0.02em' }}>
+                  {mode === 'login' ? 'Welcome back' : 'Open your workspace'}
                 </h2>
               </div>
 
@@ -328,8 +486,10 @@ export const AuthView = () => {
               <button
                 type="button"
                 onClick={handleGoogleClick}
-                className="btn btn-secondary"
-                style={{ width: '100%' }}
+                disabled={loading}
+                style={secondaryBtnStyle}
+                onMouseEnter={e => { if (!loading) e.currentTarget.style.background = AUTH_TOKENS.bg; }}
+                onMouseLeave={e => { e.currentTarget.style.background = '#FFFFFF'; }}
               >
                 <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -340,14 +500,25 @@ export const AuthView = () => {
                 <span>{mode === 'login' ? 'Continue with Google' : 'Sign up with Google'}</span>
               </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '18px 0', color: 'var(--muted)', fontSize: 12 }}>
-                <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '18px 0', color: AUTH_TOKENS.muted, fontSize: 12 }}>
+                <div style={{ flex: 1, height: 1, background: AUTH_TOKENS.border }} />
                 <span>or email</span>
-                <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+                <div style={{ flex: 1, height: 1, background: AUTH_TOKENS.border }} />
               </div>
 
               {currentError && (
-                <div role="alert" style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--danger-soft)', border: '1px solid var(--danger)', color: 'var(--danger)', fontSize: 13, marginBottom: 14 }}>
+                <div
+                  role="alert"
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: AUTH_TOKENS.dangerSoft,
+                    border: `1px solid ${AUTH_TOKENS.dangerBorder}`,
+                    color: AUTH_TOKENS.danger,
+                    fontSize: 13,
+                    marginBottom: 14,
+                  }}
+                >
                   {currentError}
                 </div>
               )}
@@ -355,7 +526,7 @@ export const AuthView = () => {
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {mode === 'signup' && (
                   <div>
-                    <label htmlFor="auth-name-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    <label htmlFor="auth-name-input" style={labelStyle}>
                       Full Name
                     </label>
                     <input
@@ -364,14 +535,14 @@ export const AuthView = () => {
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="Rajdeep Singh"
-                      className="ledger-input"
+                      style={inputStyle}
                       required
                     />
                   </div>
                 )}
 
                 <div>
-                  <label htmlFor="auth-email-input" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                  <label htmlFor="auth-email-input" style={labelStyle}>
                     Email
                   </label>
                   <input
@@ -380,19 +551,19 @@ export const AuthView = () => {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder="you@college.edu"
-                    className="ledger-input"
+                    style={inputStyle}
                     required
                   />
                 </div>
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                    <label htmlFor="auth-pwd-input" className="label-caps">Password</label>
+                    <label htmlFor="auth-pwd-input" style={{ ...labelStyle, marginBottom: 0 }}>Password</label>
                     {mode === 'login' && (
                       <button
                         type="button"
                         onClick={() => switchMode('forgot')}
-                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                        style={{ ...linkBtnStyle, fontSize: 12, padding: 0 }}
                       >
                         Forgot password?
                       </button>
@@ -405,16 +576,25 @@ export const AuthView = () => {
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       placeholder="Enter password"
-                      className="ledger-input"
-                      style={{ paddingRight: 48 }}
+                      style={{ ...inputStyle, paddingRight: 44 }}
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(p => !p)}
-                      className="btn-icon"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)' }}
+                      style={{
+                        position: 'absolute',
+                        right: 6,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'transparent',
+                        border: 'none',
+                        color: AUTH_TOKENS.muted,
+                        cursor: 'pointer',
+                        padding: 6,
+                        display: 'inline-flex',
+                      }}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -424,7 +604,7 @@ export const AuthView = () => {
                     <div style={{ marginTop: 8 }}>
                       <div style={{ display: 'flex', gap: 4, height: 3, marginBottom: 4 }}>
                         {[1, 2, 3, 4].map(step => (
-                          <div key={step} style={{ flex: 1, borderRadius: 2, background: step <= strength.score ? strength.color : 'var(--surface-2)' }} />
+                          <div key={step} style={{ flex: 1, borderRadius: 2, background: step <= strength.score ? strength.color : AUTH_TOKENS.border }} />
                         ))}
                       </div>
                       <div style={{ fontSize: 11.5, color: strength.color }}>{strength.text}</div>
@@ -434,7 +614,7 @@ export const AuthView = () => {
 
                 {mode === 'signup' && (
                   <div>
-                    <label htmlFor="auth-confirm-pwd" className="label-caps" style={{ display: 'block', marginBottom: 6 }}>
+                    <label htmlFor="auth-confirm-pwd" style={labelStyle}>
                       Confirm Password
                     </label>
                     <input
@@ -443,11 +623,14 @@ export const AuthView = () => {
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className={`ledger-input${!passwordsMatch ? ' error' : ''}`}
+                      style={{
+                        ...inputStyle,
+                        borderColor: !passwordsMatch ? AUTH_TOKENS.danger : AUTH_TOKENS.border,
+                      }}
                       required
                     />
                     {!passwordsMatch && (
-                      <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>
+                      <div style={{ fontSize: 12, color: AUTH_TOKENS.danger, marginTop: 4 }}>
                         Passwords do not match.
                       </div>
                     )}
@@ -455,54 +638,52 @@ export const AuthView = () => {
                 )}
 
                 {mode === 'login' ? (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--ink)', cursor: 'pointer', minHeight: 40 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: AUTH_TOKENS.ink, cursor: 'pointer', minHeight: 38 }}>
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={e => setRememberMe(e.target.checked)}
-                      style={{ width: 18, height: 18, accentColor: 'var(--accent)', flexShrink: 0 }}
+                      style={{ width: 17, height: 17, accentColor: AUTH_TOKENS.forest, flexShrink: 0 }}
                     />
                     <span>Keep session signed in</span>
                   </label>
                 ) : (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--ink)', cursor: 'pointer', minHeight: 40 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: AUTH_TOKENS.ink, cursor: 'pointer', minHeight: 38 }}>
                     <input
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={e => setAgreeTerms(e.target.checked)}
-                      style={{ width: 18, height: 18, accentColor: 'var(--accent)', flexShrink: 0 }}
+                      style={{ width: 17, height: 17, accentColor: AUTH_TOKENS.forest, flexShrink: 0 }}
                     />
                     <span>I accept the Terms and Privacy Policy</span>
                   </label>
                 )}
 
-                <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', marginTop: 4 }}>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  style={{ ...primaryBtnStyle, marginTop: 4 }}
+                  onMouseEnter={e => { if (!loading) e.currentTarget.style.background = AUTH_TOKENS.forestHover; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = AUTH_TOKENS.forest; }}
+                >
                   {loading
                     ? (mode === 'login' ? 'Signing in...' : 'Creating account...')
                     : (mode === 'login' ? 'Sign in' : 'Create account')}
                 </button>
               </form>
 
-              <div style={{ marginTop: 18, textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
+              <div style={{ marginTop: 18, textAlign: 'center', fontSize: 13, color: AUTH_TOKENS.muted }}>
                 {mode === 'login' ? (
                   <>
                     New to CampusFlow?{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signup')}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', padding: 2 }}
-                    >
+                    <button type="button" onClick={() => switchMode('signup')} style={linkBtnStyle}>
                       Create an account
                     </button>
                   </>
                 ) : (
                   <>
                     Already have an account?{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchMode('login')}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 600, cursor: 'pointer', padding: 2 }}
-                    >
+                    <button type="button" onClick={() => switchMode('login')} style={linkBtnStyle}>
                       Sign in
                     </button>
                   </>

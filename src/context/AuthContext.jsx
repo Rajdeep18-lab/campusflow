@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut,
   sendPasswordResetEmail,
   updateProfile,
@@ -9,7 +11,7 @@ import {
   deleteUser,
   onAuthStateChanged,
 } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../firebase/config';
+import { auth, isFirebaseConfigured, authPersistenceReady } from '../firebase/config';
 import { getAuthErrorMessage } from '../utils/authUtils';
 
 const AuthContext = createContext();
@@ -25,15 +27,29 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-      setLoading(false);
-    }, (error) => {
-      console.error('[CampusFlow Auth] Auth state change error:', error);
-      setLoading(false);
+    let unsubscribe = () => {};
+    let active = true;
+
+    authPersistenceReady.finally(() => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(
+        auth,
+        (user) => {
+          setCurrentUser(user);
+          setLoading(false);
+        },
+        (error) => {
+          console.error('[CampusFlow Auth] Auth state change error:', error);
+          setAuthError(getAuthErrorMessage(error));
+          setLoading(false);
+        }
+      );
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Signup
@@ -43,11 +59,13 @@ export const AuthProvider = ({ children }) => {
       throw new Error('Firebase is not configured. Please add your Firebase credentials to environment variables.');
     }
     try {
+      await authPersistenceReady;
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       if (displayName.trim()) {
         await updateProfile(userCredential.user, {
           displayName: displayName.trim(),
         });
+        setCurrentUser({ ...userCredential.user });
       }
       return userCredential.user;
     } catch (err) {
@@ -64,6 +82,7 @@ export const AuthProvider = ({ children }) => {
       throw new Error('Firebase is not configured. Please add your Firebase credentials to environment variables.');
     }
     try {
+      await authPersistenceReady;
       const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
       return userCredential.user;
     } catch (err) {
@@ -73,7 +92,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Logout
+  // Google Sign-In
+  const signInWithGoogle = async () => {
+    setAuthError(null);
+    if (!isFirebaseConfigured || !auth) {
+      throw new Error('Firebase is not configured. Please add your Firebase credentials to environment variables.');
+    }
+    try {
+      await authPersistenceReady;
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const userCredential = await signInWithPopup(auth, provider);
+      return userCredential.user;
+    } catch (err) {
+      const friendlyMsg = getAuthErrorMessage(err);
+      setAuthError(friendlyMsg);
+      throw new Error(friendlyMsg);
+    }
+  };
+
+  // Logout (does NOT delete any LocalStorage or Firestore user data)
   const logout = async () => {
     setAuthError(null);
     if (!isFirebaseConfigured || !auth) {
@@ -163,6 +201,7 @@ export const AuthProvider = ({ children }) => {
         setAuthError,
         signup,
         login,
+        signInWithGoogle,
         logout,
         resetPassword,
         updateUserProfile,

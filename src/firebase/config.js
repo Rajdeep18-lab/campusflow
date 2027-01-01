@@ -1,38 +1,49 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+const cleanEnv = (val) => {
+  if (typeof val !== 'string') return '';
+  return val.trim().replace(/^['"]|['"]$/g, '');
 };
 
-// Check if Firebase keys are provided
+const firebaseConfig = {
+  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID),
+  measurementId: cleanEnv(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
+};
+
+// Check if Firebase keys are provided and non-placeholder
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
   firebaseConfig.projectId &&
-  firebaseConfig.apiKey !== 'your_api_key_here'
+  firebaseConfig.appId &&
+  !firebaseConfig.apiKey.includes('your_api_key') &&
+  !firebaseConfig.projectId.includes('your_project_id')
 );
 
-let app;
-let auth;
-let db;
+let app = null;
+let auth = null;
+let db = null;
+let authPersistenceReady = Promise.resolve();
 
 if (isFirebaseConfigured) {
   app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
   auth = getAuth(app);
   db = getFirestore(app);
+  authPersistenceReady = setPersistence(auth, browserLocalPersistence).catch((err) => {
+    console.warn('[CampusFlow Auth] Could not set browserLocalPersistence:', err?.code || err);
+  });
 } else {
   console.warn(
     '[CampusFlow] Firebase environment variables not detected or incomplete. ' +
     'Please configure VITE_FIREBASE_* variables in your .env or Vercel dashboard.'
   );
-  // Provide a safe placeholder app if initialized to prevent crashes on import
   try {
     app = !getApps().length ? initializeApp({
       apiKey: 'dummy-api-key',
@@ -47,6 +58,5 @@ if (isFirebaseConfigured) {
   }
 }
 
-export { app, auth, db };
+export { app, auth, db, authPersistenceReady };
 export default app;
-
