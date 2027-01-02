@@ -194,7 +194,7 @@ campusflow/
 │   └── views/              # Dashboard, Analytics, Expenses, Tasks, Calendar, Settings, Profile, Auth
 ├── .env.example            # Safe Firebase environment template
 ├── vercel.json             # Vercel SPA routing
-└── vite.config.js          # Vite + vite-plugin-pwa (Workbox v5)
+└── vite.config.js          # Vite + vite-plugin-pwa (Workbox v7)
 ```
 
 ## License
